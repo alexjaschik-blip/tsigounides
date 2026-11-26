@@ -206,9 +206,8 @@ const other = o => lang==="gr" ? o.en : o.gr;
 const CFG = window.FRUIT_CONFIG || {};
 const LIVE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 const api = (path, opts={}) => fetch(CFG.SUPABASE_URL.replace(/\/$/,"") + "/rest/v1/" + path, Object.assign({}, opts, {
-  headers: Object.assign({apikey:CFG.SUPABASE_ANON_KEY, Authorization:"Bearer "+CFG.SUPABASE_ANON_KEY,
-    "Content-Type":"application/json"}, opts.headers||{})
-})).then(r => { if(!r.ok) throw new Error(r.status); return r.status===204 || r.status===201 && opts.headers && opts.headers.Prefer==="return=minimal" ? null : r.json(); });
+  headers: Object.assign({apikey:CFG.SUPABASE_ANON_KEY, "Content-Type":"application/json"}, opts.headers||{})
+})).then(async r => { if(!r.ok) throw new Error(r.status); const txt = await r.text(); return txt ? JSON.parse(txt) : null; });
 
 const store = {
   async list(){

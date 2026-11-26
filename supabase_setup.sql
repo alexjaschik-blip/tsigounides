@@ -33,3 +33,8 @@ create table if not exists public.reports (
 alter table public.reports enable row level security;
 drop policy if exists "add reports" on public.reports;
 create policy "add reports" on public.reports for insert with check (true);
+
+-- Expose only what the website needs to the public (anon) API role.
+grant usage on schema public to anon;
+grant select, insert on public.spots to anon;
+grant insert on public.reports to anon;
