@@ -5,87 +5,89 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Η Αθήνα για Τσιγκούνηδες</title>
 <meta name="description" content="Athens for Tsigounides: a shared map of everything free in Athens. Fruit trees, drinking water, outdoor gyms, free toilets, book swaps and more. Add what you find.">
-<meta name="theme-color" content="#2f5d3a">
+<meta name="theme-color" content="#F3E9D2">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8D%8A%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@700;900&family=Noto+Sans:wght@400;600;700&display=swap">
 <style>
+/* Greek summer poster palette. The map itself is always this look, so the UI is too. */
 :root{
-  --bg:#f7f4ec; --panel:#ffffff; --ink:#1f2a22; --muted:#6b7468; --line:#e3dfd3;
-  --accent:#2f5d3a; --accent-ink:#ffffff; --warn:#b4471f; --shadow:0 6px 24px rgba(0,0,0,.14);
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#141a15; --panel:#1d241e; --ink:#eef2ea; --muted:#9aa596; --line:#2e382f;
-    --accent:#7fb98a; --accent-ink:#0f1a11; --warn:#f0875e; --shadow:0 6px 24px rgba(0,0,0,.5);
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#141a15; --panel:#1d241e; --ink:#eef2ea; --muted:#9aa596; --line:#2e382f;
-  --accent:#7fb98a; --accent-ink:#0f1a11; --warn:#f0875e; --shadow:0 6px 24px rgba(0,0,0,.5);
+  --paper:#F3E9D2; --paper-2:#FBF5E6; --ink:#2B1E16; --muted:#7A5E4A; --line:#E0CBA6;
+  --terra:#C8553D; --terra-ink:#FFF8EA; --olive:#6E7D45; --sea:#1F4E79; --sun:#F2B33D;
+  --shadow:0 3px 0 rgba(43,30,22,.85);
 }
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
-  font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans",sans-serif}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);
+  font:15px/1.4 "Noto Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 #map{position:fixed;inset:0;z-index:0}
-.leaflet-container{background:var(--bg)}
-header{position:fixed;top:0;left:0;right:0;z-index:10;padding:calc(env(safe-area-inset-top) + 10px) 12px 8px;
-  background:linear-gradient(var(--bg) 75%,transparent);pointer-events:none}
+header{position:fixed;top:0;left:0;right:0;z-index:10;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;
+  background:linear-gradient(var(--paper) 72%,rgba(243,233,210,0));pointer-events:none}
 header > *{pointer-events:auto}
-.top{display:flex;align-items:center;gap:8px}
-h1{font-size:18px;margin:0;flex:1;letter-spacing:-.01em;line-height:1.15}
-h1 small{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:2px}
-.pill{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;
-  padding:6px 11px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
-.pill[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
+.top{display:flex;align-items:center;gap:10px}
+.sun{width:38px;height:38px;flex:none;border-radius:50%;background:var(--sun);border:2.5px solid var(--ink);
+  display:grid;place-items:center;font-size:20px;box-shadow:var(--shadow)}
+h1{font:900 21px/1.05 "Noto Serif",Georgia,serif;margin:0;flex:1;color:var(--terra);letter-spacing:-.01em}
+h1 small{display:block;font:600 11px/1.3 "Noto Sans",sans-serif;color:var(--muted);margin-top:3px;letter-spacing:.06em;text-transform:uppercase}
+.pill{border:2px solid var(--ink);background:var(--paper-2);color:var(--ink);border-radius:999px;
+  padding:5px 11px;font:600 13px/1.2 "Noto Sans",sans-serif;cursor:pointer;white-space:nowrap;box-shadow:0 2px 0 var(--ink)}
+.pill:active{transform:translateY(2px);box-shadow:none}
+.pill[aria-pressed="true"]{background:var(--terra);color:var(--terra-ink)}
+.chips{display:flex;gap:7px;overflow-x:auto;padding:10px 2px 4px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chips.sub{padding-top:4px}
-.chips.sub .pill{font-size:12px;padding:5px 9px}
-.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.25)}
-.n{opacity:.7;margin-left:4px;font-size:12px}
-#banner{margin-top:4px;font-size:12px;color:var(--warn);background:var(--panel);border:1px solid var(--line);
+.chips.sub .pill{font-size:12px;padding:4px 9px;border-width:1.5px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1.5px solid var(--ink)}
+.n{opacity:.7;margin-left:4px;font-size:11px}
+#banner{margin-top:4px;font-size:12px;color:var(--terra);background:var(--paper-2);border:2px solid var(--ink);
   border-radius:10px;padding:6px 10px;display:none}
-.fab{position:fixed;z-index:10;right:16px;bottom:calc(env(safe-area-inset-bottom) + 28px);
-  border:0;border-radius:999px;background:var(--accent);color:var(--accent-ink);font:600 16px/1 inherit;
-  padding:15px 20px;box-shadow:var(--shadow);cursor:pointer}
-.locate{position:fixed;z-index:10;right:16px;bottom:calc(env(safe-area-inset-bottom) + 92px);
-  width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);
-  font-size:20px;box-shadow:var(--shadow);cursor:pointer}
+.fab{position:fixed;z-index:10;right:16px;bottom:calc(env(safe-area-inset-bottom) + 30px);
+  border:2.5px solid var(--ink);border-radius:999px;background:var(--terra);color:var(--terra-ink);
+  font:700 16px/1 "Noto Sans",sans-serif;padding:14px 20px;box-shadow:0 4px 0 var(--ink);cursor:pointer}
+.fab:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.locate{position:fixed;z-index:10;right:16px;bottom:calc(env(safe-area-inset-bottom) + 96px);
+  width:46px;height:46px;border-radius:50%;border:2.5px solid var(--ink);background:var(--paper-2);color:var(--sea);
+  font-size:20px;box-shadow:0 3px 0 var(--ink);cursor:pointer}
 #cross{position:fixed;z-index:5;left:50%;top:38%;width:0;height:0;display:none;pointer-events:none}
-#cross::before{content:"";position:absolute;left:-14px;top:-40px;width:28px;height:28px;border-radius:50% 50% 50% 0;
-  transform:rotate(-45deg);background:var(--warn);border:3px solid #fff;box-shadow:var(--shadow)}
-#cross::after{content:"";position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:rgba(0,0,0,.35)}
+#cross::before{content:"";position:absolute;left:-15px;top:-42px;width:30px;height:30px;border-radius:50% 50% 50% 0;
+  transform:rotate(-45deg);background:var(--terra);border:3px solid var(--ink)}
+#cross::after{content:"";position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:rgba(43,30,22,.4)}
 body.adding #cross{display:block}
 body.adding .fab,body.adding .locate{display:none}
-.sheet{position:fixed;z-index:20;left:0;right:0;bottom:0;background:var(--panel);border-radius:18px 18px 0 0;
-  box-shadow:var(--shadow);padding:14px 16px calc(env(safe-area-inset-bottom) + 14px);
+.sheet{position:fixed;z-index:20;left:0;right:0;bottom:0;background:var(--paper-2);border-top:3px solid var(--ink);
+  border-radius:20px 20px 0 0;padding:14px 16px calc(env(safe-area-inset-bottom) + 14px);
   transform:translateY(105%);transition:transform .22s ease;max-height:56vh;overflow:auto}
 .sheet.open{transform:none}
-.sheet h2{font-size:16px;margin:0 0 2px}
+.sheet h2{font:900 18px/1.2 "Noto Serif",Georgia,serif;margin:0 0 2px;color:var(--terra)}
 .sheet p.hint{margin:0 0 10px;color:var(--muted);font-size:13px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin-bottom:8px}
-.sp{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:8px 6px;
-  font:inherit;font-size:13px;cursor:pointer;text-align:left}
-.sp[aria-pressed="true"]{outline:2px solid var(--accent);background:var(--panel)}
-label{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
-input[type=text],textarea{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:7px;margin-bottom:8px}
+.sp{border:2px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:12px;padding:8px 7px;
+  font:600 13px/1.2 "Noto Sans",sans-serif;cursor:pointer;text-align:left}
+.sp[aria-pressed="true"]{background:var(--sun)}
+label{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px;font-weight:600}
+input[type=text],textarea{width:100%;border:2px solid var(--ink);background:#fff;color:var(--ink);
   border-radius:10px;padding:9px 10px;font:inherit;font-size:16px}
 textarea{min-height:56px;resize:vertical}
 .row{display:flex;gap:8px;margin-top:12px}
-.btn{flex:1;border:0;border-radius:12px;padding:12px;font:600 15px/1 inherit;cursor:pointer}
-.btn.primary{background:var(--accent);color:var(--accent-ink)}
-.btn.ghost{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
-.btn:disabled{opacity:.5;cursor:default}
-.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--panel);color:var(--ink)}
-.leaflet-popup-content{margin:12px 14px;font-size:14px}
-.pop h3{margin:0 0 2px;font-size:15px}
+.btn{flex:1;border:2.5px solid var(--ink);border-radius:12px;padding:12px;font:700 15px/1 "Noto Sans",sans-serif;cursor:pointer}
+.btn.primary{background:var(--terra);color:var(--terra-ink);box-shadow:0 3px 0 var(--ink)}
+.btn.ghost{background:var(--paper);color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+/* popups */
+.maplibregl-popup-content{background:var(--paper-2);border:2.5px solid var(--ink);border-radius:14px;
+  box-shadow:0 4px 0 var(--ink);padding:12px 14px;font-size:14px;color:var(--ink)}
+.maplibregl-popup-tip{display:none}
+.maplibregl-popup-close-button{font-size:18px;color:var(--muted);right:4px;top:2px}
+.pop h3{margin:0 18px 2px 0;font:900 17px/1.2 "Noto Serif",Georgia,serif;color:var(--terra)}
 .pop .gr{color:var(--muted);font-size:12px}
 .pop .note{margin:6px 0}
 .pop .meta{color:var(--muted);font-size:12px;margin-top:3px}
-.pop .acts{display:flex;gap:12px;margin-top:8px;font-size:13px;flex-wrap:wrap}
-.pop a,.pop button.link{color:var(--accent);background:none;border:0;padding:0;font:inherit;cursor:pointer;text-decoration:underline}
-#toast{position:fixed;z-index:30;left:50%;bottom:calc(env(safe-area-inset-bottom) + 100px);transform:translateX(-50%);
-  background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:999px;font-size:13px;display:none;max-width:90vw;text-align:center}
+.pop .ripe{display:inline-block;margin-top:6px;background:var(--sun);border:1.5px solid var(--ink);border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700}
+.pop .acts{display:flex;gap:12px;margin-top:9px;font-size:13px;flex-wrap:wrap}
+.pop a,.pop button.link{color:var(--sea);background:none;border:0;padding:0;font:700 13px "Noto Sans",sans-serif;cursor:pointer;text-decoration:underline}
+.maplibregl-ctrl-attrib{background:rgba(251,245,230,.85)!important;font-size:10px}
+#toast{position:fixed;z-index:30;left:50%;bottom:calc(env(safe-area-inset-bottom) + 104px);transform:translateX(-50%);
+  background:var(--ink);color:var(--paper);padding:9px 14px;border-radius:999px;font-size:13px;display:none;max-width:90vw;text-align:center}
+.me{width:18px;height:18px;border-radius:50%;background:var(--sea);border:3px solid #fff;box-shadow:0 0 0 2px var(--ink)}
 </style>
 </head>
 <body>
@@ -93,6 +95,7 @@ textarea{min-height:56px;resize:vertical}
 
 <header>
   <div class="top">
+    <div class="sun" aria-hidden="true">🍊</div>
     <h1><span data-t="title"></span><small id="count"></small></h1>
     <button class="pill" id="langBtn" aria-label="Language">EN</button>
   </div>
@@ -124,7 +127,7 @@ textarea{min-height:56px;resize:vertical}
 
 <div id="toast" role="status"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js"></script>
 <script src="config.js"></script>
 <script src="data/osm_seed.js"></script>
 <script>
@@ -134,34 +137,34 @@ textarea{min-height:56px;resize:vertical}
 // ---------- categories ----------
 // months = harvest months in Athens (1-12)
 const CATS = [
-  {id:"trees", emoji:"🍊", en:"Fruit trees", gr:"Οπωροφόρα", color:"#f28c1b", kinds:[
-    {id:"olive",        en:"Olive",        gr:"Ελιά",        color:"#6b7f2a", months:[10,11,12,1]},
-    {id:"carob",        en:"Carob",        gr:"Χαρουπιά",    color:"#6b3f22", months:[8,9,10]},
-    {id:"orange",       en:"Orange",       gr:"Πορτοκαλιά",  color:"#f28c1b", months:[12,1,2,3,4]},
-    {id:"bitter_orange",en:"Bitter orange",gr:"Νεραντζιά",   color:"#d9531e", months:[12,1,2,3],
+  {id:"trees", emoji:"🍊", en:"Fruit trees", gr:"Οπωροφόρα", color:"#E8892B", kinds:[
+    {id:"olive",        en:"Olive",        gr:"Ελιά",        color:"#6E7D45", months:[10,11,12,1]},
+    {id:"carob",        en:"Carob",        gr:"Χαρουπιά",    color:"#6B3F22", months:[8,9,10]},
+    {id:"orange",       en:"Orange",       gr:"Πορτοκαλιά",  color:"#F08A1D", months:[12,1,2,3,4]},
+    {id:"bitter_orange",en:"Bitter orange",gr:"Νεραντζιά",   color:"#D9531E", months:[12,1,2,3],
       tip:{en:"Too sour to eat raw: great for marmalade, spoon sweets and the blossom water.",
            gr:"Ξινό για φάγωμα: ιδανικό για μαρμελάδα, γλυκό του κουταλιού και ανθόνερο."}},
-    {id:"mandarin",     en:"Mandarin",     gr:"Μανταρινιά",  color:"#ffb02e", months:[11,12,1,2]},
-    {id:"grapefruit",   en:"Grapefruit",   gr:"Γκρέιπφρουτ", color:"#ef6f6c", months:[12,1,2,3,4]},
-    {id:"lemon",        en:"Lemon",        gr:"Λεμονιά",     color:"#e8c80f", months:[1,2,3,4,5,6,7,8,9,10,11,12]},
-    {id:"fig",          en:"Fig",          gr:"Συκιά",       color:"#7a3b69", months:[7,8,9]},
-    {id:"pomegranate",  en:"Pomegranate",  gr:"Ροδιά",       color:"#b3122e", months:[9,10,11]},
-    {id:"mulberry",     en:"Mulberry",     gr:"Μουριά",      color:"#3d1f4f", months:[5,6]},
-    {id:"loquat",       en:"Loquat",       gr:"Μουσμουλιά",  color:"#e8a33d", months:[4,5]},
-    {id:"almond",       en:"Almond",       gr:"Αμυγδαλιά",   color:"#c9b28a", months:[7,8]},
-    {id:"other",        en:"Other",        gr:"Άλλο",        color:"#5f8f9e", months:[]}
+    {id:"mandarin",     en:"Mandarin",     gr:"Μανταρινιά",  color:"#FFA62B", months:[11,12,1,2]},
+    {id:"grapefruit",   en:"Grapefruit",   gr:"Γκρέιπφρουτ", color:"#EF6F6C", months:[12,1,2,3,4]},
+    {id:"lemon",        en:"Lemon",        gr:"Λεμονιά",     color:"#F2D01B", months:[1,2,3,4,5,6,7,8,9,10,11,12]},
+    {id:"fig",          en:"Fig",          gr:"Συκιά",       color:"#7A3B69", months:[7,8,9]},
+    {id:"pomegranate",  en:"Pomegranate",  gr:"Ροδιά",       color:"#B3122E", months:[9,10,11]},
+    {id:"mulberry",     en:"Mulberry",     gr:"Μουριά",      color:"#3D1F4F", months:[5,6]},
+    {id:"loquat",       en:"Loquat",       gr:"Μουσμουλιά",  color:"#E8A33D", months:[4,5]},
+    {id:"almond",       en:"Almond",       gr:"Αμυγδαλιά",   color:"#C9B28A", months:[7,8]},
+    {id:"other",        en:"Other",        gr:"Άλλο",        color:"#5F8F9E", months:[]}
   ]},
-  {id:"water",   emoji:"💧", en:"Drinking water", gr:"Νερό",        color:"#2a7de1"},
-  {id:"gym",     emoji:"💪", en:"Outdoor gyms",   gr:"Γυμναστήρια", color:"#8a4fd1"},
-  {id:"toilets", emoji:"🚻", en:"Free toilets",   gr:"Τουαλέτες",   color:"#4f5d73"},
-  {id:"books",   emoji:"📚", en:"Book swaps",     gr:"Βιβλία",      color:"#a0522d"},
-  {id:"free",    emoji:"🎁", en:"Other free stuff", gr:"Άλλα δωρεάν", color:"#d6336c", kinds:[
-    {id:"wifi",      en:"Free Wi-Fi",      gr:"Δωρεάν Wi-Fi",    color:"#d6336c"},
-    {id:"view",      en:"Viewpoint",       gr:"Θέα",             color:"#d6336c"},
-    {id:"culture",   en:"Free culture",    gr:"Δωρεάν πολιτισμός",color:"#d6336c"},
-    {id:"giveaway",  en:"Giveaway / swap", gr:"Χαρίζεται / ανταλλαγή",color:"#d6336c"},
-    {id:"herbs",     en:"Wild herbs",      gr:"Άγρια χόρτα",     color:"#d6336c"},
-    {id:"other",     en:"Other",           gr:"Άλλο",            color:"#d6336c"}
+  {id:"water",   emoji:"💧", en:"Drinking water", gr:"Νερό",        color:"#2F7DC4"},
+  {id:"gym",     emoji:"💪", en:"Outdoor gyms",   gr:"Γυμναστήρια", color:"#8A4FD1"},
+  {id:"toilets", emoji:"🚻", en:"Free toilets",   gr:"Τουαλέτες",   color:"#4F5D73"},
+  {id:"books",   emoji:"📚", en:"Book swaps",     gr:"Βιβλία",      color:"#A0522D"},
+  {id:"free",    emoji:"🎁", en:"Other free stuff", gr:"Άλλα δωρεάν", color:"#D6336C", kinds:[
+    {id:"wifi",      en:"Free Wi-Fi",      gr:"Δωρεάν Wi-Fi",    color:"#D6336C"},
+    {id:"view",      en:"Viewpoint",       gr:"Θέα",             color:"#D6336C"},
+    {id:"culture",   en:"Free culture",    gr:"Δωρεάν πολιτισμός",color:"#D6336C"},
+    {id:"giveaway",  en:"Giveaway / swap", gr:"Χαρίζεται / ανταλλαγή",color:"#D6336C"},
+    {id:"herbs",     en:"Wild herbs",      gr:"Άγρια χόρτα",     color:"#D6336C"},
+    {id:"other",     en:"Other",           gr:"Άλλο",            color:"#D6336C"}
   ]}
 ];
 const CAT = Object.fromEntries(CATS.map(c=>[c.id,c]));
@@ -172,27 +175,27 @@ const ripe = k => !!(k && k.months && k.months.includes(NOW_MONTH));
 // ---------- text ----------
 const T = {
   gr:{title:"Η Αθήνα για Τσιγκούνηδες",add:"＋ Πρόσθεσε",addTitle:"Πρόσθεσε κάτι δωρεάν",
-      addHint:"Μετακίνησε τον χάρτη ώστε η κόκκινη καρφίτσα να είναι στο σημείο.",
+      addHint:"Μετακίνησε τον χάρτη ώστε η καρφίτσα να είναι στο σημείο.",
       nameLabel:"Όνομα σημείου (προαιρετικό)",noteLabel:"Σημείωση (προαιρετικό): πού ακριβώς, πότε, λειτουργεί;",
       whoLabel:"Το όνομά σου (προαιρετικό)",cancel:"Άκυρο",save:"Αποθήκευση",
       spots:n=>n+" δωρεάν σημεία",saved:"Προστέθηκε. Ευχαριστούμε!",saveErr:"Δεν αποθηκεύτηκε, δοκίμασε ξανά.",
       loadErr:"Δεν φόρτωσαν τα κοινά σημεία.",
-      demo:"Δοκιμαστική λειτουργία: ό,τι προσθέτεις μένει μόνο σε αυτόν τον browser μέχρι να συνδεθεί η κοινή βάση.",
+      demo:"Δοκιμαστική λειτουργία: ό,τι προσθέτεις μένει μόνο σε αυτόν τον browser.",
       added:"Προστέθηκε",by:"από",directions:"Οδηγίες",report:"Πρόβλημα;",reported:"Ευχαριστούμε, θα το ελέγξουμε.",
       reportAsk:"Τι δεν πάει καλά; (δεν υπάρχει, λάθος σημείο, χαλασμένο…)",harvest:"Συγκομιδή",allYear:"όλο τον χρόνο",
       ripeNow:"Εποχής τώρα",locErr:"Η τοποθεσία δεν είναι διαθέσιμη.",fromOsm:"Από OpenStreetMap",
-      hours:"Ωράριο",wheel:"Προσβάσιμο με αμαξίδιο",all:"Όλα",pickCat:"Διάλεξε κατηγορία"},
+      hours:"Ωράριο",wheel:"Προσβάσιμο με αμαξίδιο",all:"Όλα"},
   en:{title:"Athens for Tsigounides",add:"＋ Add",addTitle:"Add something free",
-      addHint:"Move the map so the red pin sits on the spot.",
+      addHint:"Move the map so the pin sits on the spot.",
       nameLabel:"Name of the spot (optional)",noteLabel:"Note (optional): exactly where, when, does it work?",
       whoLabel:"Your name (optional)",cancel:"Cancel",save:"Save",
       spots:n=>n+" free spots",saved:"Added. Thank you!",saveErr:"Could not save, try again.",
       loadErr:"Could not load shared spots.",
-      demo:"Demo mode: what you add stays only in this browser until the shared database is connected.",
+      demo:"Demo mode: what you add stays only in this browser.",
       added:"Added",by:"by",directions:"Directions",report:"Problem?",reported:"Thanks, we'll check it.",
       reportAsk:"What is wrong? (gone, wrong place, broken…)",harvest:"Harvest",allYear:"all year",
       ripeNow:"In season now",locErr:"Location not available.",fromOsm:"From OpenStreetMap",
-      hours:"Hours",wheel:"Wheelchair accessible",all:"All",pickCat:"Pick a category"}
+      hours:"Hours",wheel:"Wheelchair accessible",all:"All"}
 };
 const MONTHS = {en:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],
                 gr:["Ιαν","Φεβ","Μαρ","Απρ","Μάι","Ιουν","Ιουλ","Αυγ","Σεπ","Οκτ","Νοε","Δεκ"]};
@@ -232,30 +235,122 @@ for(const c of Object.keys(SEED)) for(const r of SEED[c]) osmSpots.push(Object.a
 let community = [];
 const allSpots = () => community.concat(osmSpots);
 
-// ---------- map ----------
-const map = L.map("map",{zoomControl:false, preferCanvas:true}).setView([37.9795, 23.7337], 14);
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,
-  attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
-const layer = L.layerGroup().addTo(map);
-const renderer = L.canvas({padding:.5});
+// ---------- sticker icons (drawn in code, poster style) ----------
+const PR = 2, S = 44; // icon size in CSS px
+function sticker(draw){
+  const c = document.createElement("canvas"); c.width = c.height = S*PR;
+  const g = c.getContext("2d"); g.scale(PR,PR);
+  // hard offset shadow + cream sticker disc with ink outline
+  g.fillStyle = "rgba(43,30,22,.9)"; g.beginPath(); g.arc(S/2+1.5, S/2+2.5, 17, 0, 7); g.fill();
+  g.fillStyle = "#FFF8EA"; g.strokeStyle = "#2B1E16"; g.lineWidth = 2.5;
+  g.beginPath(); g.arc(S/2, S/2, 17, 0, 7); g.fill(); g.stroke();
+  g.lineWidth = 2; g.lineJoin = "round"; g.lineCap = "round";
+  draw(g, S/2, S/2);
+  return {width:S*PR, height:S*PR, data:g.getImageData(0,0,S*PR,S*PR).data};
+}
+const ink = "#2B1E16";
+function fruit(color, leaf=true){ return (g,x,y)=>{
+  g.fillStyle = color; g.strokeStyle = ink;
+  g.beginPath(); g.arc(x, y+2, 9.5, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = "rgba(255,255,255,.55)"; g.beginPath(); g.arc(x-3.5, y-1.5, 2.6, 0, 7); g.fill();
+  if(leaf){ g.fillStyle = "#5E8C31"; g.strokeStyle = ink;
+    g.beginPath(); g.moveTo(x, y-7); g.quadraticCurveTo(x+9, y-14, x+11, y-8); g.quadraticCurveTo(x+4, y-4, x, y-7); g.fill(); g.stroke(); }
+};}
+const ICONS = {
+  olive:(g,x,y)=>{ g.strokeStyle=ink; g.fillStyle="#7E8F3A";
+    g.beginPath(); g.moveTo(x-9,y+8); g.quadraticCurveTo(x,y-2,x+9,y-10); g.stroke();
+    [[x-4,y+3],[x+3,y-3]].forEach(([a,b])=>{ g.beginPath(); g.ellipse(a,b+4,4.2,5.6,-.5,0,7); g.fill(); g.stroke(); });
+    g.fillStyle="#5E8C31"; g.beginPath(); g.ellipse(x+5,y+5,2.5,6,1,0,7); g.fill(); g.stroke(); },
+  carob:(g,x,y)=>{ g.fillStyle="#6B3F22"; g.strokeStyle=ink;
+    g.beginPath(); g.moveTo(x-11,y+6); g.quadraticCurveTo(x-2,y-14,x+11,y-6); g.quadraticCurveTo(x+1,y-6,x-11,y+6); g.fill(); g.stroke();
+    g.fillStyle="#3E2414"; [[-4,-1],[1,-4],[6,-5]].forEach(([a,b])=>{ g.beginPath(); g.arc(x+a,y+b,1.2,0,7); g.fill(); }); },
+  orange: fruit("#F08A1D"), bitter_orange: fruit("#D9531E"), mandarin: fruit("#FFA62B"),
+  grapefruit: fruit("#EF6F6C"), pomegranate:(g,x,y)=>{ fruit("#B3122E",false)(g,x,y);
+    g.fillStyle="#B3122E"; g.strokeStyle=ink; g.beginPath(); g.moveTo(x-3,y-7); g.lineTo(x-4,y-11); g.lineTo(x,y-9); g.lineTo(x+4,y-11); g.lineTo(x+3,y-7); g.fill(); g.stroke(); },
+  loquat: fruit("#E8A33D"), almond:(g,x,y)=>{ g.fillStyle="#C9A27A"; g.strokeStyle=ink;
+    g.beginPath(); g.moveTo(x,y-10); g.quadraticCurveTo(x+10,y+2,x,y+10); g.quadraticCurveTo(x-10,y+2,x,y-10); g.fill(); g.stroke(); },
+  lemon:(g,x,y)=>{ g.fillStyle="#F2D01B"; g.strokeStyle=ink;
+    g.beginPath(); g.ellipse(x,y+2,11,8,-.35,0,7); g.fill(); g.stroke();
+    g.fillStyle="rgba(255,255,255,.55)"; g.beginPath(); g.arc(x-4,y-1,2.4,0,7); g.fill();
+    g.fillStyle="#5E8C31"; g.beginPath(); g.ellipse(x+6,y-8,2.5,5,1.1,0,7); g.fill(); g.stroke(); },
+  fig:(g,x,y)=>{ g.fillStyle="#7A3B69"; g.strokeStyle=ink;
+    g.beginPath(); g.moveTo(x,y-10); g.quadraticCurveTo(x+3,y-5,x+9,y+3); g.arc(x,y+3,9,0,Math.PI); g.quadraticCurveTo(x-3,y-5,x,y-10); g.fill(); g.stroke(); },
+  mulberry:(g,x,y)=>{ g.fillStyle="#3D1F4F"; g.strokeStyle=ink;
+    [[-3,-4],[3,-4],[-4,1],[2,1],[-1,6],[5,5]].forEach(([a,b])=>{ g.beginPath(); g.arc(x+a,y+b+1,3.6,0,7); g.fill(); g.stroke(); }); },
+  other_tree:(g,x,y)=>{ g.fillStyle="#6E7D45"; g.strokeStyle=ink;
+    g.beginPath(); g.arc(x,y-2,9,0,7); g.fill(); g.stroke(); g.fillStyle="#6B3F22"; g.fillRect(x-1.5,y+6,3,6); g.strokeRect(x-1.5,y+6,3,6); },
+  water:(g,x,y)=>{ g.fillStyle="#2F7DC4"; g.strokeStyle=ink;
+    g.beginPath(); g.moveTo(x,y-12); g.quadraticCurveTo(x+10,y+1,x+8,y+5); g.arc(x,y+4,8,0,Math.PI); g.quadraticCurveTo(x-10,y+1,x,y-12); g.fill(); g.stroke();
+    g.fillStyle="rgba(255,255,255,.6)"; g.beginPath(); g.arc(x-3,y+3,2.2,0,7); g.fill(); },
+  gym:(g,x,y)=>{ g.strokeStyle=ink; g.fillStyle="#8A4FD1"; g.lineWidth=3; g.beginPath(); g.moveTo(x-7,y); g.lineTo(x+7,y); g.stroke(); g.lineWidth=2;
+    [[-11,-6],[7,-6]].forEach(([a,b])=>{ g.beginPath(); g.rect(x+a,y+b,4,12); g.fill(); g.stroke(); }); },
+  toilets:(g,x,y)=>{ g.fillStyle="#4F5D73"; g.font="900 13px 'Noto Sans',sans-serif"; g.textAlign="center"; g.textBaseline="middle"; g.fillText("WC",x,y+1); },
+  books:(g,x,y)=>{ g.strokeStyle=ink; [["#A0522D",-9],["#1F4E79",-3],["#C8553D",3]].forEach(([c,a])=>{ g.fillStyle=c; g.beginPath(); g.rect(x+a,y-9,5,18); g.fill(); g.stroke(); }); },
+  free:(g,x,y)=>{ g.fillStyle="#D6336C"; g.strokeStyle=ink; g.beginPath(); g.rect(x-9,y-4,18,13); g.fill(); g.stroke();
+    g.fillStyle="#F2B33D"; g.beginPath(); g.rect(x-2,y-4,4,13); g.fill(); g.stroke();
+    g.beginPath(); g.ellipse(x-4,y-7,4,2.5,0,0,7); g.stroke(); g.beginPath(); g.ellipse(x+4,y-7,4,2.5,0,0,7); g.stroke(); }
+};
+function iconFor(s){
+  if(s.category==="trees") return ICONS[s.kind] ? s.kind : "other_tree";
+  return ICONS[s.category] ? s.category : "free";
+}
 
-let active = new Set(["trees","water","gym","toilets","books","free"]);
-let kindFilter = null;   // for a single active category with kinds; "ripe" = in season
-let me = null;
+// ---------- map ----------
+const map = new maplibregl.Map({container:"map", style:"style.json", center:[23.7337,37.9795], zoom:14,
+  attributionControl:false, maxZoom:19});
+map.addControl(new maplibregl.AttributionControl({compact:true})); // credits come from the tile source
+map.touchZoomRotate.disableRotation(); map.dragRotate.disable();
+
+let active = new Set(CATS.map(c=>c.id));
+let kindFilter = null;
+let meMarker = null;
+let mapReady = false;
+const byId = new Map();
+
+function geojson(){
+  const features = [];
+  byId.clear();
+  for(const s of allSpots()){
+    if(!visible(s)) continue;
+    byId.set(String(s.id), s);
+    const c = CAT[s.category] || CAT.free;
+    features.push({type:"Feature", geometry:{type:"Point", coordinates:[+s.lng, +s.lat]},
+      properties:{id:String(s.id), icon:iconFor(s), ripe: ripe(kindOf(c,s.kind)) ? 1 : 0}});
+  }
+  return {type:"FeatureCollection", features};
+}
+
+map.on("load", ()=>{
+  for(const k of Object.keys(ICONS)) map.addImage(k, sticker(ICONS[k]), {pixelRatio:PR});
+  map.addSource("spots", {type:"geojson", data:geojson()});
+  map.addLayer({id:"ripe-glow", type:"circle", source:"spots", filter:["==",["get","ripe"],1],
+    paint:{"circle-color":"#F2B33D","circle-opacity":.55,"circle-blur":.6,
+      "circle-radius":["interpolate",["linear"],["zoom"],11,6,16,22]}});
+  map.addLayer({id:"spots", type:"symbol", source:"spots",
+    layout:{"icon-image":["get","icon"],"icon-allow-overlap":true,"icon-ignore-placement":true,
+      "icon-size":["interpolate",["linear"],["zoom"],10,.35,13,.55,16,.85,18,1]}});
+  map.on("click","spots", e=>{
+    const f = e.features[0]; const s = byId.get(f.properties.id); if(!s) return;
+    new maplibregl.Popup({offset:16, maxWidth:"280px"}).setLngLat(f.geometry.coordinates).setDOMContent(popupFor(s)).addTo(map);
+  });
+  map.on("mouseenter","spots",()=>map.getCanvas().style.cursor="pointer");
+  map.on("mouseleave","spots",()=>map.getCanvas().style.cursor="");
+  mapReady = true; render();
+});
 
 function popupFor(s){
   const c = CAT[s.category] || CAT.free, k = kindOf(c, s.kind);
   const el = document.createElement("div"); el.className = "pop";
-  const h = document.createElement("h3"); h.textContent = c.emoji+" "+(s.name || (k? nm(k) : nm(c))); el.appendChild(h);
+  const h = document.createElement("h3"); h.textContent = s.name || (k? nm(k) : nm(c)); el.appendChild(h);
   const g = document.createElement("div"); g.className="gr";
   g.textContent = s.name && k ? nm(k) : (k? other(k) : other(c)); el.appendChild(g);
   if(s.note){ const n=document.createElement("div"); n.className="note"; n.textContent=s.note; el.appendChild(n); }
   if(k && k.tip){ const n=document.createElement("div"); n.className="note"; n.textContent=k.tip[lang]; el.appendChild(n); }
   if(k && k.months){
     const hv = document.createElement("div"); hv.className="meta";
-    hv.textContent = t("harvest")+": "+(k.months.length===12? t("allYear") : (k.months.map(m=>MONTHS[lang][m-1]).join(", ")||"–"))
-      + (ripe(k)? " · "+t("ripeNow") : "");
+    hv.textContent = t("harvest")+": "+(k.months.length===12? t("allYear") : (k.months.map(m=>MONTHS[lang][m-1]).join(", ")||"–"));
     el.appendChild(hv);
+    if(ripe(k)){ const r=document.createElement("span"); r.className="ripe"; r.textContent="☀ "+t("ripeNow"); el.appendChild(r); }
   }
   if(s.hours){ const m=document.createElement("div"); m.className="meta"; m.textContent=t("hours")+": "+s.hours; el.appendChild(m); }
   if(s.wheelchair){ const m=document.createElement("div"); m.className="meta"; m.textContent="♿ "+t("wheel"); el.appendChild(m); }
@@ -289,26 +384,20 @@ function visible(s){
 }
 
 function render(){
-  layer.clearLayers();
-  let shown = 0;
-  for(const s of allSpots()){
-    if(!visible(s)) continue;
-    const c = CAT[s.category] || CAT.free, k = kindOf(c, s.kind);
-    const isRipe = ripe(k);
-    L.circleMarker([s.lat,s.lng],{renderer, radius: s.osm?6:8, weight: isRipe?3:2,
-      color: isRipe? "#ffd600" : "#ffffff", fillColor: (k&&k.color)||c.color, fillOpacity:.95})
-      .bindPopup(()=>popupFor(s)).addTo(layer);
-    shown++;
-  }
-  document.getElementById("count").textContent = t("spots")(shown);
+  const data = geojson();
+  if(mapReady) map.getSource("spots").setData(data);
+  document.getElementById("count").textContent = t("spots")(data.features.length);
   renderChips();
 }
 
-// If the chosen layer has nothing on screen, zoom out to where it is.
+// If the chosen layer has nothing on screen, fly to where it is.
 function showSome(){
+  if(!mapReady) return;
   const b = map.getBounds(), pts = allSpots().filter(visible);
-  if(!pts.length || pts.some(s=>b.contains([s.lat,s.lng]))) return;
-  map.fitBounds(L.latLngBounds(pts.map(s=>[s.lat,s.lng])), {padding:[40,40], maxZoom:16});
+  if(!pts.length || pts.some(s=>b.contains([s.lng,s.lat]))) return;
+  const bb = new maplibregl.LngLatBounds();
+  pts.forEach(s=>bb.extend([s.lng,s.lat]));
+  map.fitBounds(bb, {padding:{top:150,bottom:60,left:40,right:40}, maxZoom:16});
 }
 
 function chip(box, label, color, n, pressed, onclick){
@@ -325,13 +414,12 @@ function renderChips(){
   chip(box, t("all"), null, null, active.size===CATS.length, ()=>{ active=new Set(CATS.map(c=>c.id)); kindFilter=null; render(); });
   CATS.forEach(c=>chip(box, c.emoji+" "+nm(c), null, counts[c.id]||0, active.size===1 && active.has(c.id),
     ()=>{ active=new Set([c.id]); kindFilter=null; render(); showSome(); }));
-  // sub-filters
   const kb = document.getElementById("kinds"); kb.textContent="";
   if(active.size===1){
     const c = CAT[[...active][0]];
     if(c.kinds){
       const kc = {}; all.forEach(s=>{ if(s.category===c.id) kc[s.kind]=(kc[s.kind]||0)+1; });
-      if(c.id==="trees") chip(kb, "✨ "+t("ripeNow"), null, null, kindFilter==="ripe", ()=>{ kindFilter = kindFilter==="ripe"?null:"ripe"; render(); });
+      if(c.id==="trees") chip(kb, "☀ "+t("ripeNow"), null, null, kindFilter==="ripe", ()=>{ kindFilter = kindFilter==="ripe"?null:"ripe"; render(); showSome(); });
       c.kinds.forEach(k=>{ if(!kc[k.id] && c.id!=="trees") return;
         chip(kb, nm(k), c.id==="trees"?k.color:null, kc[k.id]||0, kindFilter===k.id, ()=>{ kindFilter = kindFilter===k.id?null:k.id; render(); showSome(); }); });
     }
@@ -360,17 +448,18 @@ function openAdd(){
   pickCat = active.size===1 ? [...active][0] : null; pickKind=null;
   ["name","note"].forEach(id=>document.getElementById(id).value="");
   try{ document.getElementById("who").value = localStorage.getItem("tsg_who")||""; }catch(e){}
-  buildGrids(); document.body.classList.add("adding"); sheet.classList.add("open"); map.closePopup();
+  buildGrids(); document.body.classList.add("adding"); sheet.classList.add("open");
+  document.querySelectorAll(".maplibregl-popup").forEach(p=>p.remove());
 }
 function closeAdd(){ document.body.classList.remove("adding"); sheet.classList.remove("open"); }
-function pinLatLng(){ // crosshair sits at 50% x, 38% y of the viewport
-  const s = map.getSize(); return map.containerPointToLatLng([s.x/2, s.y*0.38]);
+function pinLngLat(){ // the pin sits at 50% x, 38% y of the map canvas
+  const c = map.getContainer(); return map.unproject([c.clientWidth/2, c.clientHeight*0.38]);
 }
 document.getElementById("addBtn").onclick = openAdd;
 document.getElementById("cancelBtn").onclick = closeAdd;
 document.getElementById("saveBtn").onclick = async ()=>{
   const btn = document.getElementById("saveBtn"); btn.disabled = true;
-  const p = pinLatLng(), v = id => document.getElementById(id).value.trim();
+  const p = pinLngLat(), v = id => document.getElementById(id).value.trim();
   const who = v("who").slice(0,40); try{ localStorage.setItem("tsg_who", who); }catch(e){}
   const row = {category:pickCat, kind:pickKind, lat:+p.lat.toFixed(6), lng:+p.lng.toFixed(6),
     name:v("name").slice(0,80)||null, note:v("note").slice(0,280)||null, added_by:who||null};
@@ -382,9 +471,10 @@ document.getElementById("saveBtn").onclick = async ()=>{
 document.getElementById("locateBtn").onclick = ()=>{
   if(!navigator.geolocation){ toast(t("locErr")); return; }
   navigator.geolocation.getCurrentPosition(pos=>{
-    const ll=[pos.coords.latitude,pos.coords.longitude];
-    if(me) me.setLatLng(ll); else me=L.circleMarker(ll,{radius:8,color:"#fff",weight:3,fillColor:"#1a73e8",fillOpacity:1}).addTo(map);
-    map.setView(ll, Math.max(map.getZoom(),17));
+    const ll=[pos.coords.longitude,pos.coords.latitude];
+    if(!meMarker){ const el=document.createElement("div"); el.className="me"; meMarker=new maplibregl.Marker({element:el}).setLngLat(ll).addTo(map); }
+    else meMarker.setLngLat(ll);
+    map.flyTo({center:ll, zoom:Math.max(map.getZoom(),17)});
   }, ()=>toast(t("locErr")), {enableHighAccuracy:true, timeout:10000});
 };
 
