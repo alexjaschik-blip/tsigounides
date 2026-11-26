@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Η Αθήνα για Τσιγκούνηδες</title>
+<meta name="description" content="Athens for Tsigounides: a shared map of everything free in Athens. Fruit trees, drinking water, outdoor gyms, free toilets, book swaps and more. Add what you find.">
+<meta name="theme-color" content="#2f5d3a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8D%8A%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{
+  --bg:#f7f4ec; --panel:#ffffff; --ink:#1f2a22; --muted:#6b7468; --line:#e3dfd3;
+  --accent:#2f5d3a; --accent-ink:#ffffff; --warn:#b4471f; --shadow:0 6px 24px rgba(0,0,0,.14);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141a15; --panel:#1d241e; --ink:#eef2ea; --muted:#9aa596; --line:#2e382f;
+    --accent:#7fb98a; --accent-ink:#0f1a11; --warn:#f0875e; --shadow:0 6px 24px rgba(0,0,0,.5);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141a15; --panel:#1d241e; --ink:#eef2ea; --muted:#9aa596; --line:#2e382f;
+  --accent:#7fb98a; --accent-ink:#0f1a11; --warn:#f0875e; --shadow:0 6px 24px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans",sans-serif}
+#map{position:fixed;inset:0;z-index:0}
+.leaflet-container{background:var(--bg)}
+header{position:fixed;top:0;left:0;right:0;z-index:10;padding:calc(env(safe-area-inset-top) + 10px) 12px 8px;
+  background:linear-gradient(var(--bg) 75%,transparent);pointer-events:none}
+header > *{pointer-events:auto}
+.top{display:flex;align-items:center;gap:8px}
+h1{font-size:18px;margin:0;flex:1;letter-spacing:-.01em;line-height:1.15}
+h1 small{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:2px}
+.pill{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;
+  padding:6px 11px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.pill[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips.sub{padding-top:4px}
+.chips.sub .pill{font-size:12px;padding:5px 9px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.25)}
+.n{opacity:.7;margin-left:4px;font-size:12px}
+#banner{margin-top:4px;font-size:12px;color:var(--warn);background:var(--panel);border:1px solid var(--line);
+  border-radius:10px;padding:6px 10px;display:none}
+.fab{position:fixed;z-index:10;right:16px;bottom:calc(env(safe-area-inset-bottom) + 28px);
+  border:0;border-radius:999px;background:var(--accent);color:var(--accent-ink);font:600 16px/1 inherit;
+  padding:15px 20px;box-shadow:var(--shadow);cursor:pointer}
+.locate{position:fixed;z-index:10;right:16px;bottom:calc(env(safe-area-inset-bottom) + 92px);
+  width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);
+  font-size:20px;box-shadow:var(--shadow);cursor:pointer}
+#cross{position:fixed;z-index:5;left:50%;top:38%;width:0;height:0;display:none;pointer-events:none}
+#cross::before{content:"";position:absolute;left:-14px;top:-40px;width:28px;height:28px;border-radius:50% 50% 50% 0;
+  transform:rotate(-45deg);background:var(--warn);border:3px solid #fff;box-shadow:var(--shadow)}
+#cross::after{content:"";position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:rgba(0,0,0,.35)}
+body.adding #cross{display:block}
+body.adding .fab,body.adding .locate{display:none}
+.sheet{position:fixed;z-index:20;left:0;right:0;bottom:0;background:var(--panel);border-radius:18px 18px 0 0;
+  box-shadow:var(--shadow);padding:14px 16px calc(env(safe-area-inset-bottom) + 14px);
+  transform:translateY(105%);transition:transform .22s ease;max-height:56vh;overflow:auto}
+.sheet.open{transform:none}
+.sheet h2{font-size:16px;margin:0 0 2px}
+.sheet p.hint{margin:0 0 10px;color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin-bottom:8px}
+.sp{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:8px 6px;
+  font:inherit;font-size:13px;cursor:pointer;text-align:left}
+.sp[aria-pressed="true"]{outline:2px solid var(--accent);background:var(--panel)}
+label{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
+input[type=text],textarea{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);
+  border-radius:10px;padding:9px 10px;font:inherit;font-size:16px}
+textarea{min-height:56px;resize:vertical}
+.row{display:flex;gap:8px;margin-top:12px}
+.btn{flex:1;border:0;border-radius:12px;padding:12px;font:600 15px/1 inherit;cursor:pointer}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--panel);color:var(--ink)}
+.leaflet-popup-content{margin:12px 14px;font-size:14px}
+.pop h3{margin:0 0 2px;font-size:15px}
+.pop .gr{color:var(--muted);font-size:12px}
+.pop .note{margin:6px 0}
+.pop .meta{color:var(--muted);font-size:12px;margin-top:3px}
+.pop .acts{display:flex;gap:12px;margin-top:8px;font-size:13px;flex-wrap:wrap}
+.pop a,.pop button.link{color:var(--accent);background:none;border:0;padding:0;font:inherit;cursor:pointer;text-decoration:underline}
+#toast{position:fixed;z-index:30;left:50%;bottom:calc(env(safe-area-inset-bottom) + 100px);transform:translateX(-50%);
+  background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:999px;font-size:13px;display:none;max-width:90vw;text-align:center}
+</style>
+</head>
+<body>
+<div id="map" aria-label="Map"></div>
+
+<header>
+  <div class="top">
+    <h1><span data-t="title"></span><small id="count"></small></h1>
+    <button class="pill" id="langBtn" aria-label="Language">EN</button>
+  </div>
+  <div class="chips" id="layers"></div>
+  <div class="chips sub" id="kinds"></div>
+  <div id="banner"></div>
+</header>
+
+<div id="cross"></div>
+<button class="locate" id="locateBtn" aria-label="My location">◎</button>
+<button class="fab" id="addBtn" data-t="add"></button>
+
+<section class="sheet" id="sheet">
+  <h2 data-t="addTitle"></h2>
+  <p class="hint" data-t="addHint"></p>
+  <div class="grid" id="catGrid"></div>
+  <div class="grid" id="kindGrid"></div>
+  <label for="name" data-t="nameLabel"></label>
+  <input type="text" id="name" maxlength="80">
+  <label for="note" data-t="noteLabel"></label>
+  <textarea id="note" maxlength="280"></textarea>
+  <label for="who" data-t="whoLabel"></label>
+  <input type="text" id="who" maxlength="40" autocomplete="nickname">
+  <div class="row">
+    <button class="btn ghost" id="cancelBtn" data-t="cancel"></button>
+    <button class="btn primary" id="saveBtn" disabled data-t="save"></button>
+  </div>
+</section>
+
+<div id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="config.js"></script>
+<script src="data/osm_seed.js"></script>
+<script>
+(function(){
+"use strict";
+
+// ---------- categories ----------
+// months = harvest months in Athens (1-12)
+const CATS = [
+  {id:"trees", emoji:"🍊", en:"Fruit trees", gr:"Οπωροφόρα", color:"#f28c1b", kinds:[
+    {id:"olive",        en:"Olive",        gr:"Ελιά",        color:"#6b7f2a", months:[10,11,12,1]},
+    {id:"carob",        en:"Carob",        gr:"Χαρουπιά",    color:"#6b3f22", months:[8,9,10]},
+    {id:"orange",       en:"Orange",       gr:"Πορτοκαλιά",  color:"#f28c1b", months:[12,1,2,3,4]},
+    {id:"bitter_orange",en:"Bitter orange",gr:"Νεραντζιά",   color:"#d9531e", months:[12,1,2,3],
+      tip:{en:"Too sour to eat raw: great for marmalade, spoon sweets and the blossom water.",
+           gr:"Ξινό για φάγωμα: ιδανικό για μαρμελάδα, γλυκό του κουταλιού και ανθόνερο."}},
+    {id:"mandarin",     en:"Mandarin",     gr:"Μανταρινιά",  color:"#ffb02e", months:[11,12,1,2]},
+    {id:"grapefruit",   en:"Grapefruit",   gr:"Γκρέιπφρουτ", color:"#ef6f6c", months:[12,1,2,3,4]},
+    {id:"lemon",        en:"Lemon",        gr:"Λεμονιά",     color:"#e8c80f", months:[1,2,3,4,5,6,7,8,9,10,11,12]},
+    {id:"fig",          en:"Fig",          gr:"Συκιά",       color:"#7a3b69", months:[7,8,9]},
+    {id:"pomegranate",  en:"Pomegranate",  gr:"Ροδιά",       color:"#b3122e", months:[9,10,11]},
+    {id:"mulberry",     en:"Mulberry",     gr:"Μουριά",      color:"#3d1f4f", months:[5,6]},
+    {id:"loquat",       en:"Loquat",       gr:"Μουσμουλιά",  color:"#e8a33d", months:[4,5]},
+    {id:"almond",       en:"Almond",       gr:"Αμυγδαλιά",   color:"#c9b28a", months:[7,8]},
+    {id:"other",        en:"Other",        gr:"Άλλο",        color:"#5f8f9e", months:[]}
+  ]},
+  {id:"water",   emoji:"💧", en:"Drinking water", gr:"Νερό",        color:"#2a7de1"},
+  {id:"gym",     emoji:"💪", en:"Outdoor gyms",   gr:"Γυμναστήρια", color:"#8a4fd1"},
+  {id:"toilets", emoji:"🚻", en:"Free toilets",   gr:"Τουαλέτες",   color:"#4f5d73"},
+  {id:"books",   emoji:"📚", en:"Book swaps",     gr:"Βιβλία",      color:"#a0522d"},
+  {id:"free",    emoji:"🎁", en:"Other free stuff", gr:"Άλλα δωρεάν", color:"#d6336c", kinds:[
+    {id:"wifi",      en:"Free Wi-Fi",      gr:"Δωρεάν Wi-Fi",    color:"#d6336c"},
+    {id:"view",      en:"Viewpoint",       gr:"Θέα",             color:"#d6336c"},
+    {id:"culture",   en:"Free culture",    gr:"Δωρεάν πολιτισμός",color:"#d6336c"},
+    {id:"giveaway",  en:"Giveaway / swap", gr:"Χαρίζεται / ανταλλαγή",color:"#d6336c"},
+    {id:"herbs",     en:"Wild herbs",      gr:"Άγρια χόρτα",     color:"#d6336c"},
+    {id:"other",     en:"Other",           gr:"Άλλο",            color:"#d6336c"}
+  ]}
+];
+const CAT = Object.fromEntries(CATS.map(c=>[c.id,c]));
+const kindOf = (c,k) => (c.kinds||[]).find(x=>x.id===k);
+const NOW_MONTH = new Date().getMonth()+1;
+const ripe = k => !!(k && k.months && k.months.includes(NOW_MONTH));
+
+// ---------- text ----------
+const T = {
+  gr:{title:"Η Αθήνα για Τσιγκούνηδες",add:"＋ Πρόσθεσε",addTitle:"Πρόσθεσε κάτι δωρεάν",
+      addHint:"Μετακίνησε τον χάρτη ώστε η κόκκινη καρφίτσα να είναι στο σημείο.",
+      nameLabel:"Όνομα σημείου (προαιρετικό)",noteLabel:"Σημείωση (προαιρετικό): πού ακριβώς, πότε, λειτουργεί;",
+      whoLabel:"Το όνομά σου (προαιρετικό)",cancel:"Άκυρο",save:"Αποθήκευση",
+      spots:n=>n+" δωρεάν σημεία",saved:"Προστέθηκε. Ευχαριστούμε!",saveErr:"Δεν αποθηκεύτηκε, δοκίμασε ξανά.",
+      loadErr:"Δεν φόρτωσαν τα κοινά σημεία.",
+      demo:"Δοκιμαστική λειτουργία: ό,τι προσθέτεις μένει μόνο σε αυτόν τον browser μέχρι να συνδεθεί η κοινή βάση.",
+      added:"Προστέθηκε",by:"από",directions:"Οδηγίες",report:"Πρόβλημα;",reported:"Ευχαριστούμε, θα το ελέγξουμε.",
+      reportAsk:"Τι δεν πάει καλά; (δεν υπάρχει, λάθος σημείο, χαλασμένο…)",harvest:"Συγκομιδή",allYear:"όλο τον χρόνο",
+      ripeNow:"Εποχής τώρα",locErr:"Η τοποθεσία δεν είναι διαθέσιμη.",fromOsm:"Από OpenStreetMap",
+      hours:"Ωράριο",wheel:"Προσβάσιμο με αμαξίδιο",all:"Όλα",pickCat:"Διάλεξε κατηγορία"},
+  en:{title:"Athens for Tsigounides",add:"＋ Add",addTitle:"Add something free",
+      addHint:"Move the map so the red pin sits on the spot.",
+      nameLabel:"Name of the spot (optional)",noteLabel:"Note (optional): exactly where, when, does it work?",
+      whoLabel:"Your name (optional)",cancel:"Cancel",save:"Save",
+      spots:n=>n+" free spots",saved:"Added. Thank you!",saveErr:"Could not save, try again.",
+      loadErr:"Could not load shared spots.",
+      demo:"Demo mode: what you add stays only in this browser until the shared database is connected.",
+      added:"Added",by:"by",directions:"Directions",report:"Problem?",reported:"Thanks, we'll check it.",
+      reportAsk:"What is wrong? (gone, wrong place, broken…)",harvest:"Harvest",allYear:"all year",
+      ripeNow:"In season now",locErr:"Location not available.",fromOsm:"From OpenStreetMap",
+      hours:"Hours",wheel:"Wheelchair accessible",all:"All",pickCat:"Pick a category"}
+};
+const MONTHS = {en:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],
+                gr:["Ιαν","Φεβ","Μαρ","Απρ","Μάι","Ιουν","Ιουλ","Αυγ","Σεπ","Οκτ","Νοε","Δεκ"]};
+let lang = "gr";
+try{ lang = localStorage.getItem("tsg_lang") || ((navigator.language||"").startsWith("el")?"gr":"en"); }catch(e){}
+const t = k => T[lang][k];
+const nm = o => lang==="gr" ? o.gr : o.en;
+const other = o => lang==="gr" ? o.en : o.gr;
+
+// ---------- data ----------
+const CFG = window.FRUIT_CONFIG || {};
+const LIVE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
+const api = (path, opts={}) => fetch(CFG.SUPABASE_URL.replace(/\/$/,"") + "/rest/v1/" + path, Object.assign({}, opts, {
+  headers: Object.assign({apikey:CFG.SUPABASE_ANON_KEY, Authorization:"Bearer "+CFG.SUPABASE_ANON_KEY,
+    "Content-Type":"application/json"}, opts.headers||{})
+})).then(r => { if(!r.ok) throw new Error(r.status); return r.status===204 || r.status===201 && opts.headers && opts.headers.Prefer==="return=minimal" ? null : r.json(); });
+
+const store = {
+  async list(){
+    if(LIVE) return api("spots?select=id,category,kind,lat,lng,name,note,added_by,created_at&order=created_at.desc&limit=10000");
+    try{ return JSON.parse(localStorage.getItem("tsg_demo")||"[]"); }catch(e){ return []; }
+  },
+  async add(row){
+    if(LIVE){ const r = await api("spots",{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify(row)}); return r[0]; }
+    const rec = Object.assign({id:"local-"+Date.now(),created_at:new Date().toISOString()},row);
+    let all=[]; try{ all = JSON.parse(localStorage.getItem("tsg_demo")||"[]"); }catch(e){}
+    all.unshift(rec); try{ localStorage.setItem("tsg_demo",JSON.stringify(all)); }catch(e){}
+    return rec;
+  },
+  async report(spot_id, reason){
+    if(LIVE) return api("reports",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({spot_id:String(spot_id),reason})});
+  }
+};
+
+const SEED = window.OSM_SEED || {};
+const osmSpots = [];
+for(const c of Object.keys(SEED)) for(const r of SEED[c]) osmSpots.push(Object.assign({category:c, osm:true}, r));
+let community = [];
+const allSpots = () => community.concat(osmSpots);
+
+// ---------- map ----------
+const map = L.map("map",{zoomControl:false, preferCanvas:true}).setView([37.9795, 23.7337], 14);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,
+  attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+const layer = L.layerGroup().addTo(map);
+const renderer = L.canvas({padding:.5});
+
+let active = new Set(["trees","water","gym","toilets","books","free"]);
+let kindFilter = null;   // for a single active category with kinds; "ripe" = in season
+let me = null;
+
+function popupFor(s){
+  const c = CAT[s.category] || CAT.free, k = kindOf(c, s.kind);
+  const el = document.createElement("div"); el.className = "pop";
+  const h = document.createElement("h3"); h.textContent = c.emoji+" "+(s.name || (k? nm(k) : nm(c))); el.appendChild(h);
+  const g = document.createElement("div"); g.className="gr";
+  g.textContent = s.name && k ? nm(k) : (k? other(k) : other(c)); el.appendChild(g);
+  if(s.note){ const n=document.createElement("div"); n.className="note"; n.textContent=s.note; el.appendChild(n); }
+  if(k && k.tip){ const n=document.createElement("div"); n.className="note"; n.textContent=k.tip[lang]; el.appendChild(n); }
+  if(k && k.months){
+    const hv = document.createElement("div"); hv.className="meta";
+    hv.textContent = t("harvest")+": "+(k.months.length===12? t("allYear") : (k.months.map(m=>MONTHS[lang][m-1]).join(", ")||"–"))
+      + (ripe(k)? " · "+t("ripeNow") : "");
+    el.appendChild(hv);
+  }
+  if(s.hours){ const m=document.createElement("div"); m.className="meta"; m.textContent=t("hours")+": "+s.hours; el.appendChild(m); }
+  if(s.wheelchair){ const m=document.createElement("div"); m.className="meta"; m.textContent="♿ "+t("wheel"); el.appendChild(m); }
+  const m = document.createElement("div"); m.className="meta";
+  if(s.osm) m.textContent = t("fromOsm");
+  else { const d = s.created_at ? new Date(s.created_at).toLocaleDateString(lang==="gr"?"el-GR":"en-GB") : "";
+    m.textContent = t("added")+" "+d+(s.added_by? " "+t("by")+" "+s.added_by : ""); }
+  el.appendChild(m);
+  const acts = document.createElement("div"); acts.className="acts";
+  const a = document.createElement("a"); a.target="_blank"; a.rel="noopener"; a.textContent=t("directions");
+  a.href = "https://www.google.com/maps/dir/?api=1&destination="+Number(s.lat).toFixed(6)+","+Number(s.lng).toFixed(6);
+  acts.appendChild(a);
+  if(LIVE){
+    const b = document.createElement("button"); b.className="link"; b.textContent=t("report");
+    b.onclick = async ()=>{ const r = prompt(t("reportAsk")); if(r===null) return;
+      try{ await store.report(s.id, r.slice(0,200)); toast(t("reported")); }catch(e){ toast(t("saveErr")); } };
+    acts.appendChild(b);
+  }
+  el.appendChild(acts);
+  return el;
+}
+
+function visible(s){
+  if(!active.has(s.category)) return false;
+  if(active.size===1 && kindFilter){
+    const c = CAT[s.category], k = kindOf(c, s.kind);
+    if(kindFilter==="ripe") return ripe(k);
+    return s.kind===kindFilter;
+  }
+  return true;
+}
+
+function render(){
+  layer.clearLayers();
+  let shown = 0;
+  for(const s of allSpots()){
+    if(!visible(s)) continue;
+    const c = CAT[s.category] || CAT.free, k = kindOf(c, s.kind);
+    const isRipe = ripe(k);
+    L.circleMarker([s.lat,s.lng],{renderer, radius: s.osm?6:8, weight: isRipe?3:2,
+      color: isRipe? "#ffd600" : "#ffffff", fillColor: (k&&k.color)||c.color, fillOpacity:.95})
+      .bindPopup(()=>popupFor(s)).addTo(layer);
+    shown++;
+  }
+  document.getElementById("count").textContent = t("spots")(shown);
+  renderChips();
+}
+
+// If the chosen layer has nothing on screen, zoom out to where it is.
+function showSome(){
+  const b = map.getBounds(), pts = allSpots().filter(visible);
+  if(!pts.length || pts.some(s=>b.contains([s.lat,s.lng]))) return;
+  map.fitBounds(L.latLngBounds(pts.map(s=>[s.lat,s.lng])), {padding:[40,40], maxZoom:16});
+}
+
+function chip(box, label, color, n, pressed, onclick){
+  const b = document.createElement("button"); b.className="pill"; b.setAttribute("aria-pressed", String(pressed));
+  if(color){ const d=document.createElement("span"); d.className="dot"; d.style.background=color; b.appendChild(d); }
+  b.appendChild(document.createTextNode(label));
+  if(n!=null){ const c=document.createElement("span"); c.className="n"; c.textContent=n; b.appendChild(c); }
+  b.onclick = onclick; box.appendChild(b);
+}
+function renderChips(){
+  const all = allSpots();
+  const counts = {}; all.forEach(s=>counts[s.category]=(counts[s.category]||0)+1);
+  const box = document.getElementById("layers"); box.textContent = "";
+  chip(box, t("all"), null, null, active.size===CATS.length, ()=>{ active=new Set(CATS.map(c=>c.id)); kindFilter=null; render(); });
+  CATS.forEach(c=>chip(box, c.emoji+" "+nm(c), null, counts[c.id]||0, active.size===1 && active.has(c.id),
+    ()=>{ active=new Set([c.id]); kindFilter=null; render(); showSome(); }));
+  // sub-filters
+  const kb = document.getElementById("kinds"); kb.textContent="";
+  if(active.size===1){
+    const c = CAT[[...active][0]];
+    if(c.kinds){
+      const kc = {}; all.forEach(s=>{ if(s.category===c.id) kc[s.kind]=(kc[s.kind]||0)+1; });
+      if(c.id==="trees") chip(kb, "✨ "+t("ripeNow"), null, null, kindFilter==="ripe", ()=>{ kindFilter = kindFilter==="ripe"?null:"ripe"; render(); });
+      c.kinds.forEach(k=>{ if(!kc[k.id] && c.id!=="trees") return;
+        chip(kb, nm(k), c.id==="trees"?k.color:null, kc[k.id]||0, kindFilter===k.id, ()=>{ kindFilter = kindFilter===k.id?null:k.id; render(); showSome(); }); });
+    }
+  }
+  kb.style.display = kb.childElementCount ? "flex" : "none";
+}
+
+// ---------- add flow ----------
+let pickCat = null, pickKind = null;
+const sheet = document.getElementById("sheet");
+function sp(box, label, color, pressed, onclick){
+  const b=document.createElement("button"); b.className="sp"; b.setAttribute("aria-pressed",String(pressed));
+  if(color){ const d=document.createElement("span"); d.className="dot"; d.style.background=color; b.appendChild(d); }
+  b.appendChild(document.createTextNode(label)); b.onclick=onclick; box.appendChild(b);
+}
+function buildGrids(){
+  const g = document.getElementById("catGrid"); g.textContent="";
+  CATS.forEach(c=>sp(g, c.emoji+" "+nm(c), null, pickCat===c.id, ()=>{ pickCat=c.id; pickKind=null; buildGrids(); }));
+  const kg = document.getElementById("kindGrid"); kg.textContent="";
+  const c = CAT[pickCat];
+  if(c && c.kinds) c.kinds.forEach(k=>sp(kg, nm(k), k.color, pickKind===k.id, ()=>{ pickKind=k.id; buildGrids(); }));
+  kg.style.display = kg.childElementCount ? "grid" : "none";
+  document.getElementById("saveBtn").disabled = !(pickCat && (!c.kinds || pickKind));
+}
+function openAdd(){
+  pickCat = active.size===1 ? [...active][0] : null; pickKind=null;
+  ["name","note"].forEach(id=>document.getElementById(id).value="");
+  try{ document.getElementById("who").value = localStorage.getItem("tsg_who")||""; }catch(e){}
+  buildGrids(); document.body.classList.add("adding"); sheet.classList.add("open"); map.closePopup();
+}
+function closeAdd(){ document.body.classList.remove("adding"); sheet.classList.remove("open"); }
+function pinLatLng(){ // crosshair sits at 50% x, 38% y of the viewport
+  const s = map.getSize(); return map.containerPointToLatLng([s.x/2, s.y*0.38]);
+}
+document.getElementById("addBtn").onclick = openAdd;
+document.getElementById("cancelBtn").onclick = closeAdd;
+document.getElementById("saveBtn").onclick = async ()=>{
+  const btn = document.getElementById("saveBtn"); btn.disabled = true;
+  const p = pinLatLng(), v = id => document.getElementById(id).value.trim();
+  const who = v("who").slice(0,40); try{ localStorage.setItem("tsg_who", who); }catch(e){}
+  const row = {category:pickCat, kind:pickKind, lat:+p.lat.toFixed(6), lng:+p.lng.toFixed(6),
+    name:v("name").slice(0,80)||null, note:v("note").slice(0,280)||null, added_by:who||null};
+  try{ const rec = await store.add(row); community.unshift(rec); closeAdd(); render(); toast(t("saved")); }
+  catch(e){ toast(t("saveErr")); btn.disabled=false; }
+};
+
+// ---------- location ----------
+document.getElementById("locateBtn").onclick = ()=>{
+  if(!navigator.geolocation){ toast(t("locErr")); return; }
+  navigator.geolocation.getCurrentPosition(pos=>{
+    const ll=[pos.coords.latitude,pos.coords.longitude];
+    if(me) me.setLatLng(ll); else me=L.circleMarker(ll,{radius:8,color:"#fff",weight:3,fillColor:"#1a73e8",fillOpacity:1}).addTo(map);
+    map.setView(ll, Math.max(map.getZoom(),17));
+  }, ()=>toast(t("locErr")), {enableHighAccuracy:true, timeout:10000});
+};
+
+// ---------- misc ----------
+let toastTimer;
+function toast(msg){ const el=document.getElementById("toast"); el.textContent=msg; el.style.display="block";
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.style.display="none",2800); }
+function applyLang(){
+  document.documentElement.lang = lang==="gr"?"el":"en";
+  document.querySelectorAll("[data-t]").forEach(el=>{ el.textContent = t(el.dataset.t); });
+  document.getElementById("langBtn").textContent = lang==="gr" ? "EN" : "ΕΛ";
+  document.title = t("title");
+  const bn = document.getElementById("banner");
+  if(!LIVE){ bn.textContent = t("demo"); bn.style.display="block"; }
+  if(sheet.classList.contains("open")) buildGrids();
+  render();
+}
+document.getElementById("langBtn").onclick = ()=>{ lang = lang==="gr"?"en":"gr";
+  try{ localStorage.setItem("tsg_lang",lang); }catch(e){} applyLang(); };
+
+async function load(){
+  try{ community = (await store.list()) || []; } catch(e){ toast(t("loadErr")); }
+  render();
+}
+applyLang();
+load();
+if(LIVE) setInterval(load, 60000);
+})();
+</script>
+</body>
+</html>
