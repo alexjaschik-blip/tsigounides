@@ -6,6 +6,25 @@
 <title>Η Αθήνα για Τσιγκούνηδες</title>
 <meta name="description" content="Athens for Tsigounides: a shared map of everything free in Athens. Fruit trees, drinking water, outdoor gyms, free toilets, book swaps and more. Add what you find.">
 <meta name="theme-color" content="#F3E9D2">
+<!-- Sharing preview. Static on purpose: crawlers do not run scripts. -->
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tsigkounides.gr/">
+<meta property="og:site_name" content="Η Αθήνα για Τσιγκούνηδες">
+<meta property="og:title" content="Η Αθήνα για Τσιγκούνηδες · Athens for Tsigounides">
+<meta property="og:description" content="Χάρτης με ό,τι δωρεάν έχει η Αθήνα: οπωροφόρα, νερό, γυμναστήρια, τουαλέτες. A shared map of free things in Athens.">
+<meta property="og:locale" content="el_GR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:image" content="https://tsigkounides.gr/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Η Αθήνα για Τσιγκούνηδες: χάρτης σε στιλ αφίσας. Athens for Tsigounides: a poster-style map of free things.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Η Αθήνα για Τσιγκούνηδες · Athens for Tsigounides">
+<meta name="twitter:description" content="Χάρτης με ό,τι δωρεάν έχει η Αθήνα: οπωροφόρα, νερό, γυμναστήρια, τουαλέτες. A shared map of free things in Athens.">
+<meta name="twitter:image" content="https://tsigkounides.gr/og.jpg">
+<meta name="twitter:image:alt" content="Η Αθήνα για Τσιγκούνηδες: χάρτης σε στιλ αφίσας. Athens for Tsigounides: a poster-style map of free things.">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8D%8A%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -35,6 +54,11 @@ h1 small{display:block;font:600 11px/1.3 "Noto Sans",sans-serif;color:var(--mute
 .pill[aria-pressed="true"]{background:var(--terra);color:var(--terra-ink)}
 .chips{display:flex;gap:7px;overflow-x:auto;padding:10px 2px 4px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
+.chips.sub + .chips.sub{padding-top:3px}
+#treeHint{margin:2px 0 0;font-size:12px;line-height:1.35;background:var(--paper-2);border:1.5px solid var(--ink);border-radius:10px;padding:5px 9px;width:fit-content;max-width:100%}
+body.adding #groups,body.adding #kinds,body.adding #treeHint,
+body.reading #groups,body.reading #kinds,body.reading #treeHint,body.reading #banner{display:none!important}
+@media (max-width:600px),(max-height:700px){body.reading .fab,body.reading .locate{display:none}}
 .chips.sub .pill{font-size:12px;padding:4px 9px;border-width:1.5px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1.5px solid var(--ink)}
 .n{opacity:.7;margin-left:4px;font-size:11px}
@@ -98,6 +122,11 @@ textarea{min-height:56px;resize:vertical}
 .pop .note{margin:6px 0}
 .pop .meta{color:var(--muted);font-size:12px;margin-top:3px}
 .pop .ripe{display:inline-block;margin-top:6px;background:var(--sun);border:1.5px solid var(--ink);border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700}
+.pop{max-height:min(46vh,360px);overflow:auto;overscroll-behavior:contain}
+.pop .use{display:inline-block;margin:5px 0 0;border:1.5px solid var(--ink);border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;background:var(--paper)}
+.pop .use.raw{background:var(--olive);color:#fff}
+.pop .use.cook{background:var(--terra);color:var(--terra-ink)}
+.pop .caution{margin-top:7px;padding-top:6px;border-top:1.5px dashed var(--line);color:var(--muted);font-size:12px}
 .pop .acts{display:flex;gap:12px;margin-top:9px;font-size:13px;flex-wrap:wrap}
 .pop a,.pop button.link{color:var(--sea);background:none;border:0;padding:0;font:700 13px "Noto Sans",sans-serif;cursor:pointer;text-decoration:underline}
 .maplibregl-ctrl-attrib{background:rgba(251,245,230,.85)!important;font-size:10px}
@@ -116,7 +145,9 @@ textarea{min-height:56px;resize:vertical}
     <button class="pill" id="langBtn" aria-label="Language">EN</button>
   </div>
   <div class="chips" id="layers"></div>
+  <div class="chips sub" id="groups"></div>
   <div class="chips sub" id="kinds"></div>
+  <div id="treeHint" role="status" hidden></div>
   <div id="banner"></div>
 </header>
 
@@ -168,24 +199,44 @@ textarea{min-height:56px;resize:vertical}
 "use strict";
 
 // ---------- categories ----------
-// months = harvest months in Athens (1-12)
+// months = approximate season in Athens (1-12). [] = no season shown. Sources: README.md.
+// use = group in the tree filters: raw (eat as it is), cook (kitchen first), check (identify first)
 const CATS = [
   {id:"trees", emoji:"🍊", en:"Fruit trees", gr:"Οπωροφόρα", color:"#E8892B", kinds:[
-    {id:"olive",        en:"Olive",        gr:"Ελιά",        color:"#6E7D45", months:[10,11,12,1]},
-    {id:"carob",        en:"Carob",        gr:"Χαρουπιά",    color:"#6B3F22", months:[8,9,10]},
-    {id:"orange",       en:"Orange",       gr:"Πορτοκαλιά",  color:"#F08A1D", months:[12,1,2,3,4]},
-    {id:"bitter_orange",en:"Bitter orange",gr:"Νεραντζιά",   color:"#D9531E", months:[12,1,2,3],
-      tip:{en:"Too sour to eat raw: great for marmalade, spoon sweets and the blossom water.",
-           gr:"Ξινό για φάγωμα: ιδανικό για μαρμελάδα, γλυκό του κουταλιού και ανθόνερο."}},
-    {id:"mandarin",     en:"Mandarin",     gr:"Μανταρινιά",  color:"#FFA62B", months:[11,12,1,2]},
-    {id:"grapefruit",   en:"Grapefruit",   gr:"Γκρέιπφρουτ", color:"#EF6F6C", months:[12,1,2,3,4]},
-    {id:"lemon",        en:"Lemon",        gr:"Λεμονιά",     color:"#F2D01B", months:[1,2,3,4,5,6,7,8,9,10,11,12]},
-    {id:"fig",          en:"Fig",          gr:"Συκιά",       color:"#7A3B69", months:[7,8,9]},
-    {id:"pomegranate",  en:"Pomegranate",  gr:"Ροδιά",       color:"#B3122E", months:[9,10,11]},
-    {id:"mulberry",     en:"Mulberry",     gr:"Μουριά",      color:"#3D1F4F", months:[5,6]},
-    {id:"loquat",       en:"Loquat",       gr:"Μουσμουλιά",  color:"#E8A33D", months:[4,5]},
-    {id:"almond",       en:"Almond",       gr:"Αμυγδαλιά",   color:"#C9B28A", months:[7,8]},
-    {id:"other",        en:"Other",        gr:"Άλλο",        color:"#5F8F9E", months:[]}
+    {id:"olive",        en:"Olive",        gr:"Ελιά",        color:"#6E7D45", months:[10,11,12,1], use:"cook",
+      tip:{en:"Not for eating off the tree: raw olives are very bitter. They need curing first (for example in brine or salt), or are pressed for oil.",
+           gr:"Δεν τρώγεται από το δέντρο: η ωμή ελιά είναι πολύ πικρή. Θέλει πρώτα ξεπίκρισμα (π.χ. σε άλμη ή αλάτι) ή πάει για λάδι."}},
+    {id:"carob",        en:"Carob",        gr:"Χαρουπιά",    color:"#6B3F22", months:[8,9,10], use:"raw",
+      tip:{en:"Ripe, dry brown pods are mildly sweet and can be chewed as they are. Mind the very hard seeds. Also used for syrup and flour.",
+           gr:"Τα ώριμα, ξερά καφέ χαρούπια είναι ελαφρώς γλυκά και μασιούνται όπως είναι. Προσοχή στους πολύ σκληρούς σπόρους. Γίνονται και πετιμέζι ή αλεύρι."}},
+    {id:"orange",       en:"Orange",       gr:"Πορτοκαλιά",  color:"#F08A1D", months:[12,1,2,3,4], use:"raw",
+      tip:{en:"Eaten fresh or juiced. Check that it is not a bitter orange.",
+           gr:"Τρώγεται φρέσκο ή γίνεται χυμός. Βεβαιώσου ότι δεν είναι νεράντζι."}},
+    {id:"bitter_orange",en:"Bitter orange",gr:"Νεραντζιά",   color:"#D9531E", months:[12,1,2,3], use:"cook",
+      tip:{en:"Not a snack: too sour and bitter to eat raw. Used for marmalade and spoon sweet.",
+           gr:"Δεν είναι για φάγωμα: πολύ ξινό και πικρό ωμό. Γίνεται μαρμελάδα και γλυκό του κουταλιού."}},
+    {id:"mandarin",     en:"Mandarin",     gr:"Μανταρινιά",  color:"#FFA62B", months:[11,12,1,2], use:"raw",
+      tip:{en:"Peel and eat.", gr:"Καθαρίζεται και τρώγεται."}},
+    {id:"grapefruit",   en:"Grapefruit",   gr:"Γκρέιπφρουτ", color:"#EF6F6C", months:[12,1,2,3,4], use:"raw",
+      tip:{en:"Eaten fresh or juiced.", gr:"Τρώγεται φρέσκο ή γίνεται χυμός."}},
+    {id:"lemon",        en:"Lemon",        gr:"Λεμονιά",     color:"#F2D01B", months:[11,12,1,2,3,4,5], use:"cook",
+      tip:{en:"For cooking and drinks rather than eating on its own. Some trees also have fruit at other times of year.",
+           gr:"Για μαγείρεμα και ροφήματα, όχι για να φαγωθεί σκέτο. Κάποια δέντρα έχουν καρπούς και άλλες εποχές."}},
+    {id:"fig",          en:"Fig",          gr:"Συκιά",       color:"#7A3B69", months:[8,9], use:"raw",
+      tip:{en:"Ripe figs are eaten fresh. They can also be dried or made into jam.",
+           gr:"Τα ώριμα σύκα τρώγονται φρέσκα. Γίνονται και ξερά ή μαρμελάδα."}},
+    {id:"pomegranate",  en:"Pomegranate",  gr:"Ροδιά",       color:"#B3122E", months:[9,10,11], use:"raw",
+      tip:{en:"Open it and eat the seeds, or juice it.", gr:"Ανοίγεται και τρώγονται οι σπόροι, ή γίνεται χυμός."}},
+    {id:"mulberry",     en:"Mulberry",     gr:"Μουριά",      color:"#3D1F4F", months:[], use:"raw",
+      tip:{en:"Ripe mulberries are eaten fresh.", gr:"Τα ώριμα μούρα τρώγονται φρέσκα."}},
+    {id:"loquat",       en:"Loquat",       gr:"Μουσμουλιά",  color:"#E8A33D", months:[4,5], use:"raw",
+      tip:{en:"Ripe fruit is eaten fresh, without the large seeds.", gr:"Ο ώριμος καρπός τρώγεται φρέσκος, χωρίς τα μεγάλα κουκούτσια."}},
+    {id:"almond",       en:"Almond",       gr:"Αμυγδαλιά",   color:"#C9B28A", months:[8,9], use:"check",
+      tip:{en:"There are sweet and bitter almonds. Bitter almonds contain far more cyanide: do not eat them. If unsure, leave it.",
+           gr:"Υπάρχουν γλυκά και πικρά αμύγδαλα. Τα πικρά έχουν πολύ περισσότερο υδροκυάνιο: μην τα τρως. Αν δεν είσαι σίγουρος, άσ’ το."}},
+    {id:"other",        en:"Other / unknown", gr:"Άλλο / άγνωστο", color:"#5F8F9E", months:[], use:"check",
+      tip:{en:"The kind of tree is not known here. Do not eat anything you cannot identify.",
+           gr:"Εδώ δεν ξέρουμε τι δέντρο είναι. Μην τρως κάτι που δεν αναγνωρίζεις."}}
   ]},
   {id:"water",   emoji:"💧", en:"Drinking water", gr:"Νερό",        color:"#2F7DC4"},
   {id:"gym",     emoji:"💪", en:"Outdoor gyms",   gr:"Γυμναστήρια", color:"#8A4FD1"},
@@ -204,6 +255,10 @@ const CAT = Object.fromEntries(CATS.map(c=>[c.id,c]));
 const kindOf = (c,k) => (c.kinds||[]).find(x=>x.id===k);
 const NOW_MONTH = new Date().getMonth()+1;
 const ripe = k => !!(k && k.months && k.months.includes(NOW_MONTH));
+// A visitor row may carry no kind or one this page does not know: it counts as "other", never as a guess.
+const kindId = s => s.category!=="trees" ? s.kind : (kindOf(CAT.trees, s.kind) ? s.kind : "other");
+const useOf = s => kindOf(CAT.trees, kindId(s)).use;
+const GROUPS = ["raw","cook","check"];
 
 // ---------- text ----------
 const T = {
@@ -215,8 +270,15 @@ const T = {
       loadErr:"Δεν φόρτωσαν τα κοινά σημεία.",
       demo:"Δοκιμαστική λειτουργία: ό,τι προσθέτεις μένει μόνο σε αυτόν τον browser.",
       added:"Προστέθηκε",by:"από",directions:"Οδηγίες",report:"Πρόβλημα;",reported:"Ευχαριστούμε, θα το ελέγξουμε.",
-      reportAsk:"Τι δεν πάει καλά; (δεν υπάρχει, λάθος σημείο, χαλασμένο…)",harvest:"Συγκομιδή",allYear:"όλο τον χρόνο",
-      ripeNow:"Εποχής τώρα",locErr:"Η τοποθεσία δεν είναι διαθέσιμη.",fromOsm:"Από OpenStreetMap",
+      reportAsk:"Τι δεν πάει καλά; (δεν υπάρχει, λάθος σημείο, χαλασμένο…)",season:"Εποχή στην Αθήνα (περίπου)",
+      ripeNow:"Εποχής τώρα (περίπου)",allTrees:"Όλα τα δέντρα",
+      use_raw:"Τρώγεται όπως είναι",use_cook:"Για την κουζίνα",use_check:"Έλεγξε πρώτα",
+      caution:"Πριν μαζέψεις: μπορεί να εξαρτάται από το σε ποιον ανήκει το δέντρο. Οι καρποί δέντρων της πόλης μπορεί να έχουν ρύπους ή υπολείμματα ψεκασμού.",
+      hintAll:(b,n)=>b+" από τα "+n+" δέντρα είναι νεραντζιές: δεν τρώγονται ωμά.",
+      hint_raw:"Τρώγονται ώριμα, χωρίς μαγείρεμα.",
+      hint_cook:"Δεν είναι σνακ: νεράντζια για μαρμελάδα ή γλυκό, ελιές για ξεπίκρισμα, λεμόνια για μαγείρεμα και ροφήματα.",
+      hint_check:"Άγνωστο είδος ή θέλει προσοχή: διάβασε το σημείο πριν.",
+      hintSeason:"Οι μήνες είναι κατά προσέγγιση: δες τον καρπό.",hintNone:"Κανένα δέντρο δεν ταιριάζει τώρα. Άλλαξε ή βγάλε ένα φίλτρο.",locErr:"Η τοποθεσία δεν είναι διαθέσιμη.",fromOsm:"Από OpenStreetMap",
       hours:"Ωράριο",wheel:"Προσβάσιμο με αμαξίδιο",all:"Όλα",
       myLoc:"Η θέση μου",recentre:"Κέντρο σε μένα",locOff:"Διακοπή θέσης",useHere:"Χρήση της θέσης μου",locating:"Ψάχνω τη θέση σου…",
       locStopped:"Η εμφάνιση της θέσης σου σταμάτησε.",
@@ -245,8 +307,15 @@ const T = {
       loadErr:"Could not load shared spots.",
       demo:"Demo mode: what you add stays only in this browser.",
       added:"Added",by:"by",directions:"Directions",report:"Problem?",reported:"Thanks, we'll check it.",
-      reportAsk:"What is wrong? (gone, wrong place, broken…)",harvest:"Harvest",allYear:"all year",
-      ripeNow:"In season now",locErr:"Location not available.",fromOsm:"From OpenStreetMap",
+      reportAsk:"What is wrong? (gone, wrong place, broken…)",season:"Season in Athens (approx.)",
+      ripeNow:"In season now (approx.)",allTrees:"All trees",
+      use_raw:"Eat as it is",use_cook:"For the kitchen",use_check:"Check first",
+      caution:"Before picking: it may depend on who owns the tree. Fruit on city trees may carry pollution or spray residue.",
+      hintAll:(b,n)=>b+" of "+n+" trees are bitter oranges: not for eating raw.",
+      hint_raw:"Eaten when ripe, no cooking needed.",
+      hint_cook:"Not snacks: bitter oranges for marmalade or spoon sweet, olives need curing, lemons are for cooking and drinks.",
+      hint_check:"Unknown kind, or take care: read the spot first.",
+      hintSeason:"Months are approximate: look at the fruit.",hintNone:"No tree matches right now. Change or remove a filter.",locErr:"Location not available.",fromOsm:"From OpenStreetMap",
       hours:"Hours",wheel:"Wheelchair accessible",all:"All",
       myLoc:"My location",recentre:"Centre on me",locOff:"Stop location",useHere:"Use where I am",locating:"Finding where you are…",
       locStopped:"Your location is no longer shown.",
@@ -376,7 +445,7 @@ const ICONS = {
     g.beginPath(); g.ellipse(x-4,y-7,4,2.5,0,0,7); g.stroke(); g.beginPath(); g.ellipse(x+4,y-7,4,2.5,0,0,7); g.stroke(); }
 };
 function iconFor(s){
-  if(s.category==="trees") return ICONS[s.kind] ? s.kind : "other_tree";
+  if(s.category==="trees"){ const k = kindId(s); return k!=="other" && ICONS[k] ? k : "other_tree"; }
   return ICONS[s.category] ? s.category : "free";
 }
 
@@ -387,7 +456,9 @@ map.addControl(new maplibregl.AttributionControl({compact:true})); // credits co
 map.touchZoomRotate.disableRotation(); map.dragRotate.disable();
 
 let active = new Set(CATS.map(c=>c.id));
-let kindFilter = null;
+let kindFilter = null;   // one kind inside a category
+let useFilter = null;    // trees only: "raw", "cook" or "check"
+let seasonOnly = false;  // trees only: combines with the two above
 let meMarker = null;
 let mapReady = false;
 const byId = new Map();
@@ -400,7 +471,7 @@ function geojson(){
     byId.set(String(s.id), s);
     const c = CAT[s.category] || CAT.free;
     features.push({type:"Feature", geometry:{type:"Point", coordinates:[+s.lng, +s.lat]},
-      properties:{id:String(s.id), icon:iconFor(s), ripe: ripe(kindOf(c,s.kind)) ? 1 : 0}});
+      properties:{id:String(s.id), icon:iconFor(s), ripe: ripe(kindOf(c,kindId(s))) ? 1 : 0}});
   }
   return {type:"FeatureCollection", features};
 }
@@ -416,7 +487,7 @@ map.on("load", ()=>{
       "icon-size":["interpolate",["linear"],["zoom"],10,.35,13,.55,16,.85,18,1]}});
   map.on("click","spots", e=>{
     const f = e.features[0]; const s = byId.get(f.properties.id); if(!s) return;
-    new maplibregl.Popup({offset:16, maxWidth:"280px"}).setLngLat(f.geometry.coordinates).setDOMContent(popupFor(s)).addTo(map);
+    openPopup(s, f.geometry.coordinates);
   });
   map.on("mouseenter","spots",()=>map.getCanvas().style.cursor="pointer");
   map.on("mouseleave","spots",()=>map.getCanvas().style.cursor="");
@@ -425,21 +496,41 @@ map.on("load", ()=>{
 // any movement made by a person (not by our own camera moves)
 ["dragstart","zoomstart"].forEach(ev=>map.on(ev, e=>{ if(e.originalEvent) userMovedMap(); }));
 
+// The header lies over the map: while a spot is open, fold the extra rows and keep the popup below it.
+function openPopup(s, at){
+  const p = new maplibregl.Popup({offset:16, maxWidth:"280px"}).setLngLat(at).setDOMContent(popupFor(s));
+  p.on("close", ()=>{ if(!document.querySelector(".maplibregl-popup")) document.body.classList.remove("reading"); });
+  p.addTo(map); document.body.classList.add("reading");
+  p.getElement().querySelector(".pop").scrollTop = 0; // focusing the first link must not scroll past the title
+  const box = p.getElement().getBoundingClientRect();
+  const top = document.querySelector("header").getBoundingClientRect().bottom, bottom = window.innerHeight - 8;
+  // how far the box must move down (positive) or up (negative); the header wins if both cannot fit
+  let move = box.bottom > bottom ? bottom - box.bottom : 0;
+  if(box.top + move < top) move = top - box.top;
+  if(Math.abs(move) >= 1){
+    if(following){ following = false; updateLocateBtn(); }
+    map.panBy([0, -Math.round(move)], {duration:250});
+  }
+}
+
 function popupFor(s){
-  const c = CAT[s.category] || CAT.free, k = kindOf(c, s.kind);
+  const c = CAT[s.category] || CAT.free, k = kindOf(c, kindId(s));
   const el = document.createElement("div"); el.className = "pop";
   const h = document.createElement("h3"); h.textContent = s.name || (k? nm(k) : nm(c)); el.appendChild(h);
   const g = document.createElement("div"); g.className="gr";
   g.textContent = s.name && k ? nm(k) : (k? other(k) : other(c)); el.appendChild(g);
   addUserPhoto(el, s);
+  // how the fruit is used comes before anything a visitor wrote
+  if(c.id==="trees" && k){ const u=document.createElement("div"); const b=document.createElement("span"); b.className="use "+k.use; b.textContent=t("use_"+k.use); u.appendChild(b); el.appendChild(u); }
   if(s.note){ const n=document.createElement("div"); n.className="note"; n.textContent=s.note; el.appendChild(n); }
   if(k && k.tip){ const n=document.createElement("div"); n.className="note"; n.textContent=k.tip[lang]; el.appendChild(n); }
-  if(k && k.months){
+  if(k && k.months && k.months.length){
     const hv = document.createElement("div"); hv.className="meta";
-    hv.textContent = t("harvest")+": "+(k.months.length===12? t("allYear") : (k.months.map(m=>MONTHS[lang][m-1]).join(", ")||"–"));
+    hv.textContent = t("season")+": "+k.months.map(m=>MONTHS[lang][m-1]).join(", ");
     el.appendChild(hv);
     if(ripe(k)){ const r=document.createElement("span"); r.className="ripe"; r.textContent="☀ "+t("ripeNow"); el.appendChild(r); }
   }
+  if(c.id==="trees"){ const w=document.createElement("div"); w.className="caution"; w.textContent=t("caution"); el.appendChild(w); }
   if(s.hours){ const m=document.createElement("div"); m.className="meta"; m.textContent=t("hours")+": "+s.hours; el.appendChild(m); }
   if(s.wheelchair){ const m=document.createElement("div"); m.className="meta"; m.textContent="♿ "+t("wheel"); el.appendChild(m); }
   const m = document.createElement("div"); m.className="meta";
@@ -461,15 +552,18 @@ function popupFor(s){
   return el;
 }
 
+// Tree filters: use group AND kind AND season. Everything else: kind only.
+function treeMatch(s, use, kind, season){
+  const k = kindId(s);
+  return (!use || useOf(s)===use) && (!kind || k===kind) && (!season || ripe(kindOf(CAT.trees, k)));
+}
 function visible(s){
   if(!active.has(s.category)) return false;
-  if(active.size===1 && kindFilter){
-    const c = CAT[s.category], k = kindOf(c, s.kind);
-    if(kindFilter==="ripe") return ripe(k);
-    return s.kind===kindFilter;
-  }
-  return true;
+  if(active.size!==1) return true;
+  if(s.category==="trees") return treeMatch(s, useFilter, kindFilter, seasonOnly);
+  return !kindFilter || s.kind===kindFilter;
 }
+function resetFilters(){ kindFilter = null; useFilter = null; seasonOnly = false; }
 
 function render(){
   const data = geojson();
@@ -497,23 +591,54 @@ function chip(box, label, color, n, pressed, onclick){
   b.onclick = onclick; box.appendChild(b);
 }
 function renderChips(){
+  const rows = ["layers","groups","kinds"].map(id=>document.getElementById(id)), left = rows.map(r=>r.scrollLeft);
+  buildChips();
+  rows.forEach((r,i)=>r.scrollLeft = left[i]);
+}
+function buildChips(){
   const all = allSpots();
   const counts = {}; all.forEach(s=>counts[s.category]=(counts[s.category]||0)+1);
   const box = document.getElementById("layers"); box.textContent = "";
-  chip(box, t("all"), null, null, active.size===CATS.length, ()=>{ active=new Set(CATS.map(c=>c.id)); kindFilter=null; render(); });
+  chip(box, t("all"), null, null, active.size===CATS.length, ()=>{ active=new Set(CATS.map(c=>c.id)); resetFilters(); render(); });
   CATS.forEach(c=>chip(box, c.emoji+" "+nm(c), null, counts[c.id]||0, active.size===1 && active.has(c.id),
-    ()=>{ active=new Set([c.id]); kindFilter=null; render(); showSome(); }));
+    ()=>{ active=new Set([c.id]); resetFilters(); render(); showSome(); }));
+  const gb = document.getElementById("groups"); gb.textContent="";
   const kb = document.getElementById("kinds"); kb.textContent="";
-  if(active.size===1){
-    const c = CAT[[...active][0]];
-    if(c.kinds){
-      const kc = {}; all.forEach(s=>{ if(s.category===c.id) kc[s.kind]=(kc[s.kind]||0)+1; });
-      if(c.id==="trees") chip(kb, "☀ "+t("ripeNow"), null, null, kindFilter==="ripe", ()=>{ kindFilter = kindFilter==="ripe"?null:"ripe"; render(); showSome(); });
-      c.kinds.forEach(k=>{ if(!kc[k.id] && c.id!=="trees") return;
-        chip(kb, nm(k), c.id==="trees"?k.color:null, kc[k.id]||0, kindFilter===k.id, ()=>{ kindFilter = kindFilter===k.id?null:k.id; render(); showSome(); }); });
-    }
+  const hint = document.getElementById("treeHint"); hint.hidden = true;
+  const c = active.size===1 ? CAT[[...active][0]] : null;
+  const update = ()=>{ render(); showSome(); };
+  if(c && c.id==="trees") renderTreeChips(all.filter(s=>s.category==="trees"), gb, kb, hint, update);
+  else if(c && c.kinds){
+    const kc = new Map(); all.forEach(s=>{ if(s.category===c.id) kc.set(s.kind,(kc.get(s.kind)||0)+1); });
+    c.kinds.forEach(k=>{ if(!kc.get(k.id)) return;
+      chip(kb, nm(k), null, kc.get(k.id), kindFilter===k.id, ()=>{ kindFilter = kindFilter===k.id?null:k.id; update(); }); });
   }
-  kb.style.display = kb.childElementCount ? "flex" : "none";
+  [gb,kb].forEach(el=>el.style.display = el.childElementCount ? "flex" : "none");
+}
+// Each count says how many trees you would see after tapping that chip.
+function renderTreeChips(trees, gb, kb, hint, update){
+  const count = (use, kind, season) => trees.filter(s=>treeMatch(s, use, kind, season)).length;
+  const exists = (use, kind) => count(use, kind, false) > 0;
+  chip(gb, t("allTrees"), null, count(null, null, seasonOnly), !useFilter && !kindFilter,
+    ()=>{ useFilter = null; kindFilter = null; update(); });
+  // the season switch sits second so it is on screen on a phone without scrolling
+  chip(gb, "☀ "+t("ripeNow"), null, count(useFilter, kindFilter, true), seasonOnly, ()=>{ seasonOnly = !seasonOnly; update(); });
+  GROUPS.forEach(g=>{ if(!exists(g, null) && useFilter!==g) return;
+    chip(gb, t("use_"+g), null, count(g, null, seasonOnly), useFilter===g,
+      ()=>{ useFilter = useFilter===g ? null : g; kindFilter = null; update(); }); });
+  CAT.trees.kinds.forEach(k=>{
+    if((useFilter && k.use!==useFilter) || (!exists(null, k.id) && kindFilter!==k.id)) return;
+    chip(kb, nm(k), k.color, count(useFilter, k.id, seasonOnly), kindFilter===k.id,
+      ()=>{ kindFilter = kindFilter===k.id ? null : k.id; update(); }); });
+  let text = "";
+  if(!count(useFilter, kindFilter, seasonOnly)) text = t("hintNone");
+  else if(kindFilter) text = seasonOnly ? t("hintSeason") : "";
+  else {
+    const bitter = count(null, "bitter_orange", false);
+    text = useFilter ? t("hint_"+useFilter) : bitter ? t("hintAll")(bitter, trees.length) : "";
+    if(seasonOnly) text = (text ? text+" " : "")+t("hintSeason");
+  }
+  hint.textContent = text; hint.hidden = !text;
 }
 
 // ---------- add flow ----------
@@ -544,7 +669,7 @@ function openAdd(){
   following = false; updateLocateBtn(); // the map must not move under the pin by itself
   cancelHere(); clearPhoto(); document.getElementById("photoBox").hidden = !photosOn;
   buildGrids(); document.body.classList.add("adding"); sheet.classList.add("open");
-  document.querySelectorAll(".maplibregl-popup").forEach(p=>p.remove());
+  document.querySelectorAll(".maplibregl-popup").forEach(p=>p.remove()); document.body.classList.remove("reading");
 }
 function closeAdd(){ document.body.classList.remove("adding"); sheet.classList.remove("open"); cancelHere(); clearPhoto(); }
 function pinLngLat(){ // the pin sits at 50% x, 38% y of the map canvas
@@ -568,7 +693,9 @@ document.getElementById("saveBtn").onclick = async ()=>{
         row.photo_path = pic.path;
       } else row.photo_data = await blobToDataUrl(pic.blob);
     }
-    const rec = await store.add(row); community.unshift(rec); saving = false; closeAdd(); render();
+    const rec = await store.add(row); community.unshift(rec); saving = false; closeAdd();
+    if(!visible(rec)){ active = new Set([rec.category]); resetFilters(); } // never hide what was just added
+    render();
     toast(rec.demoUnsaved && pic ? t("demoNoRoom") : t(pic && LIVE ? "savedPhoto" : "saved"), pic ? 5000 : 0);
   }
   catch(e){ toast(t("saveErr")); }
