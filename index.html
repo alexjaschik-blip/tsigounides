@@ -45,8 +45,24 @@ h1 small{display:block;font:600 11px/1.3 "Noto Sans",sans-serif;color:var(--mute
   font:700 16px/1 "Noto Sans",sans-serif;padding:14px 20px;box-shadow:0 4px 0 var(--ink);cursor:pointer}
 .fab:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
 .locate{position:fixed;z-index:10;right:16px;bottom:calc(env(safe-area-inset-bottom) + 96px);
-  width:46px;height:46px;border-radius:50%;border:2.5px solid var(--ink);background:var(--paper-2);color:var(--sea);
-  font-size:20px;box-shadow:0 3px 0 var(--ink);cursor:pointer}
+  min-height:44px;padding:0 14px;border-radius:999px;border:2.5px solid var(--ink);background:var(--paper-2);color:var(--sea);
+  font:700 14px/1 "Noto Sans",sans-serif;box-shadow:0 3px 0 var(--ink);cursor:pointer}
+.locate[aria-pressed="true"]{background:var(--sea);color:#fff}
+.locate.busy{opacity:.7}
+.here{width:100%;margin:0 0 4px}
+.status{margin:4px 0 8px;font-size:13px;color:var(--muted)}
+.status.warn{color:var(--ink);background:var(--sun);border:2px solid var(--ink);border-radius:10px;padding:6px 9px}
+.status:empty{display:none}
+.filebtns{display:flex;gap:8px}
+.filebtns .btn{font-size:14px;padding:10px}
+.preview{position:relative;margin-top:8px}
+.preview img{display:block;max-width:100%;max-height:170px;border-radius:10px;border:2px solid var(--ink)}
+.preview .btn{display:block;margin-top:6px;padding:8px 12px;font-size:13px}
+.notice{margin:6px 0 0;font-size:12px;color:var(--muted)}
+[hidden]{display:none!important}
+.maplibregl-popup{z-index:15}
+.pop .uphoto{display:block;margin:6px 0}
+.pop .uphoto img{display:block;width:100%;height:190px;object-fit:cover;border-radius:10px;border:2px solid var(--ink)}
 #cross{position:fixed;z-index:5;left:50%;top:38%;width:0;height:0;display:none;pointer-events:none}
 #cross::before{content:"";position:absolute;left:-15px;top:-42px;width:30px;height:30px;border-radius:50% 50% 50% 0;
   transform:rotate(-45deg);background:var(--terra);border:3px solid var(--ink)}
@@ -68,7 +84,7 @@ input[type=text],textarea{width:100%;border:2px solid var(--ink);background:#fff
   border-radius:10px;padding:9px 10px;font:inherit;font-size:16px}
 textarea{min-height:56px;resize:vertical}
 .row{display:flex;gap:8px;margin-top:12px}
-.btn{flex:1;border:2.5px solid var(--ink);border-radius:12px;padding:12px;font:700 15px/1 "Noto Sans",sans-serif;cursor:pointer}
+.btn{flex:1;text-align:center;border:2.5px solid var(--ink);border-radius:12px;padding:12px;font:700 15px/1 "Noto Sans",sans-serif;cursor:pointer}
 .btn.primary{background:var(--terra);color:var(--terra-ink);box-shadow:0 3px 0 var(--ink)}
 .btn.ghost{background:var(--paper);color:var(--ink)}
 .btn:disabled{opacity:.45;cursor:default}
@@ -85,8 +101,8 @@ textarea{min-height:56px;resize:vertical}
 .pop .acts{display:flex;gap:12px;margin-top:9px;font-size:13px;flex-wrap:wrap}
 .pop a,.pop button.link{color:var(--sea);background:none;border:0;padding:0;font:700 13px "Noto Sans",sans-serif;cursor:pointer;text-decoration:underline}
 .maplibregl-ctrl-attrib{background:rgba(251,245,230,.85)!important;font-size:10px}
-#toast{position:fixed;z-index:30;left:50%;bottom:calc(env(safe-area-inset-bottom) + 104px);transform:translateX(-50%);
-  background:var(--ink);color:var(--paper);padding:9px 14px;border-radius:999px;font-size:13px;display:none;max-width:90vw;text-align:center}
+#toast{position:fixed;z-index:30;left:50%;bottom:calc(env(safe-area-inset-bottom) + 154px);transform:translateX(-50%);
+  background:var(--ink);color:var(--paper);padding:9px 14px;border-radius:18px;font-size:13px;display:none;width:max-content;max-width:90vw;text-align:center}
 .me{width:18px;height:18px;border-radius:50%;background:var(--sea);border:3px solid #fff;box-shadow:0 0 0 2px var(--ink)}
 </style>
 </head>
@@ -105,12 +121,14 @@ textarea{min-height:56px;resize:vertical}
 </header>
 
 <div id="cross"></div>
-<button class="locate" id="locateBtn" aria-label="My location">◎</button>
+<button class="locate" id="locateBtn" type="button" aria-pressed="false">◎ <span data-t="myLoc"></span></button>
 <button class="fab" id="addBtn" data-t="add"></button>
 
 <section class="sheet" id="sheet">
   <h2 data-t="addTitle"></h2>
   <p class="hint" data-t="addHint"></p>
+  <button class="btn ghost here" id="hereBtn" type="button">📍 <span data-t="useHere"></span></button>
+  <div class="status" id="locStatus" role="status"></div>
   <div class="grid" id="catGrid"></div>
   <div class="grid" id="kindGrid"></div>
   <label for="name" data-t="nameLabel"></label>
@@ -119,6 +137,21 @@ textarea{min-height:56px;resize:vertical}
   <textarea id="note" maxlength="280"></textarea>
   <label for="who" data-t="whoLabel"></label>
   <input type="text" id="who" maxlength="40" autocomplete="nickname">
+  <div id="photoBox" hidden>
+    <label data-t="photoLabel"></label>
+    <div class="filebtns">
+      <button class="btn ghost" id="camBtn" type="button">📷 <span data-t="camera"></span></button>
+      <button class="btn ghost" id="galBtn" type="button">🖼 <span data-t="gallery"></span></button>
+    </div>
+    <input type="file" id="camInput" accept="image/*" capture="environment" hidden>
+    <input type="file" id="galInput" accept="image/*" hidden>
+    <div class="status" id="photoStatus" role="status"></div>
+    <div class="preview" id="preview" hidden>
+      <img id="previewImg" alt="">
+      <button class="btn ghost" id="removePhotoBtn" type="button" data-t="removePhoto"></button>
+    </div>
+    <p class="notice" data-t="photoNotice"></p>
+  </div>
   <div class="row">
     <button class="btn ghost" id="cancelBtn" data-t="cancel"></button>
     <button class="btn primary" id="saveBtn" disabled data-t="save"></button>
@@ -184,7 +217,26 @@ const T = {
       added:"Προστέθηκε",by:"από",directions:"Οδηγίες",report:"Πρόβλημα;",reported:"Ευχαριστούμε, θα το ελέγξουμε.",
       reportAsk:"Τι δεν πάει καλά; (δεν υπάρχει, λάθος σημείο, χαλασμένο…)",harvest:"Συγκομιδή",allYear:"όλο τον χρόνο",
       ripeNow:"Εποχής τώρα",locErr:"Η τοποθεσία δεν είναι διαθέσιμη.",fromOsm:"Από OpenStreetMap",
-      hours:"Ωράριο",wheel:"Προσβάσιμο με αμαξίδιο",all:"Όλα"},
+      hours:"Ωράριο",wheel:"Προσβάσιμο με αμαξίδιο",all:"Όλα",
+      myLoc:"Η θέση μου",recentre:"Κέντρο σε μένα",locOff:"Διακοπή θέσης",useHere:"Χρήση της θέσης μου",locating:"Ψάχνω τη θέση σου…",
+      locStopped:"Η εμφάνιση της θέσης σου σταμάτησε.",
+      locDenied:"Δεν δόθηκε άδεια για την τοποθεσία. Άνοιξέ την από τις ρυθμίσεις του browser ή του κινητού γι’ αυτή τη σελίδα και δοκίμασε ξανά.",
+      locUnavail:"Η θέση σου δεν βρέθηκε. Έλεγξε ότι οι υπηρεσίες τοποθεσίας είναι ανοιχτές ή μετακίνησε τον χάρτη με το χέρι.",
+      locTimeout:"Άργησε πολύ να βρεθεί η θέση σου. Δοκίμασε ξανά, κατά προτίμηση σε ανοιχτό χώρο.",
+      locUnsupported:"Αυτός ο browser δεν δίνει τοποθεσία. Μετακίνησε τον χάρτη με το χέρι.",
+      locInApp:" Μέσα από Instagram, Facebook κ.λπ. ίσως δεν λειτουργεί: άνοιξε τη σελίδα στο Safari ή στο Chrome (μενού ⋯).",
+      accOk:m=>"Ακρίβεια περίπου ±"+m+" μ. Αν χρειάζεται, διόρθωσε την καρφίτσα μετακινώντας τον χάρτη.",
+      accPoor:m=>"⚠ Χαμηλή ακρίβεια (±"+m+" μ). Έλεγξε την καρφίτσα και μετακίνησε τον χάρτη στο σωστό σημείο, ή πάτα ξανά το κουμπί.",
+      adjusted:"Ο χάρτης μετακινήθηκε. Έλεγξε ότι η καρφίτσα είναι στο σωστό σημείο.",
+      photoLabel:"Φωτογραφία (προαιρετικό, μία)",camera:"Κάμερα",gallery:"Συλλογή",removePhoto:"Αφαίρεση φωτογραφίας",
+      photoNotice:"Η φωτογραφία ελέγχεται πριν εμφανιστεί. Χωρίς πρόσωπα ανθρώπων ή πινακίδες. Μόνο δικές σου φωτογραφίες. Για να αφαιρεθεί μία, πάτα «Πρόβλημα;» στο σημείο και γράψε «φωτογραφία».",
+      photoWork:"Ετοιμάζω τη φωτογραφία…",photoReady:k=>"Έτοιμη ("+k+" KB). Τα δεδομένα τοποθεσίας και κάμερας αφαιρέθηκαν.",
+      notImage:"Αυτό το αρχείο δεν είναι φωτογραφία.",tooBig:"Το αρχείο είναι πολύ μεγάλο (όριο 40 MB).",
+      heic:"Αυτός ο browser δεν ανοίγει φωτογραφίες HEIC. Διάλεξε JPEG ή στο iPhone βάλε Ρυθμίσεις > Κάμερα > Μορφές > Πιο συμβατή.",
+      photoFail:"Η φωτογραφία δεν μπόρεσε να ανοίξει. Δοκίμασε άλλη (JPEG ή PNG).",
+      uploadErr:"Η φωτογραφία δεν ανέβηκε και το σημείο δεν αποθηκεύτηκε. Δοκίμασε ξανά ή αφαίρεσε τη φωτογραφία.",
+      savedPhoto:"Προστέθηκε. Η φωτογραφία θα εμφανιστεί αφού ελεγχθεί.",photoPending:"📷 Η φωτογραφία περιμένει έλεγχο",
+      demoPhoto:"Δοκιμή: η φωτογραφία φαίνεται μόνο σε εσένα.",demoNoRoom:"Δοκιμή: δεν χωρά στον browser, θα χαθεί με την ανανέωση."},
   en:{title:"Athens for Tsigounides",add:"＋ Add",addTitle:"Add something free",
       addHint:"Move the map so the pin sits on the spot.",
       nameLabel:"Name of the spot (optional)",noteLabel:"Note (optional): exactly where, when, does it work?",
@@ -195,7 +247,26 @@ const T = {
       added:"Added",by:"by",directions:"Directions",report:"Problem?",reported:"Thanks, we'll check it.",
       reportAsk:"What is wrong? (gone, wrong place, broken…)",harvest:"Harvest",allYear:"all year",
       ripeNow:"In season now",locErr:"Location not available.",fromOsm:"From OpenStreetMap",
-      hours:"Hours",wheel:"Wheelchair accessible",all:"All"}
+      hours:"Hours",wheel:"Wheelchair accessible",all:"All",
+      myLoc:"My location",recentre:"Centre on me",locOff:"Stop location",useHere:"Use where I am",locating:"Finding where you are…",
+      locStopped:"Your location is no longer shown.",
+      locDenied:"Location permission was not given. Allow it for this page in your browser or phone settings, then try again.",
+      locUnavail:"Your location could not be found. Check that location services are on, or move the map by hand.",
+      locTimeout:"Finding your location took too long. Try again, ideally in the open.",
+      locUnsupported:"This browser does not offer location. Move the map by hand.",
+      locInApp:" Inside Instagram, Facebook and similar apps it may not work: open the page in Safari or Chrome (⋯ menu).",
+      accOk:m=>"Accuracy about ±"+m+" m. If needed, adjust the pin by moving the map.",
+      accPoor:m=>"⚠ Poor accuracy (±"+m+" m). Check the pin and move the map to the right place, or tap the button again.",
+      adjusted:"Map moved. Check that the pin is on the right place.",
+      photoLabel:"Photo (optional, one)",camera:"Camera",gallery:"Gallery",removePhoto:"Remove photo",
+      photoNotice:"The photo is checked before it appears. No people’s faces or number plates. Only your own photos. To get one removed, tap “Problem?” on the spot and write “photo”.",
+      photoWork:"Preparing the photo…",photoReady:k=>"Ready ("+k+" KB). Location and camera data removed.",
+      notImage:"That file is not a photo.",tooBig:"That file is too large (limit 40 MB).",
+      heic:"This browser cannot open HEIC photos. Choose a JPEG, or on iPhone set Settings > Camera > Formats > Most Compatible.",
+      photoFail:"The photo could not be opened. Try another one (JPEG or PNG).",
+      uploadErr:"The photo did not upload, so the spot was not saved. Try again, or remove the photo.",
+      savedPhoto:"Added. The photo will appear after it is checked.",photoPending:"📷 Photo waiting for approval",
+      demoPhoto:"Demo: only you can see this photo.",demoNoRoom:"Demo: no room in the browser, it will be gone after a reload."}
 };
 const MONTHS = {en:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],
                 gr:["Ιαν","Φεβ","Μαρ","Απρ","Μάι","Ιουν","Ιουλ","Αυγ","Σεπ","Οκτ","Νοε","Δεκ"]};
@@ -212,16 +283,30 @@ const api = (path, opts={}) => fetch(CFG.SUPABASE_URL.replace(/\/$/,"") + "/rest
   headers: Object.assign({apikey:CFG.SUPABASE_ANON_KEY, "Content-Type":"application/json"}, opts.headers||{})
 })).then(async r => { if(!r.ok) throw new Error(r.status); const txt = await r.text(); return txt ? JSON.parse(txt) : null; });
 
+// Photos need supabase_photos.sql. Until it has run, the columns are missing:
+// then we read without them and keep the upload hidden.
+let photosOn = !LIVE; // demo mode always offers photos
+let noPhotoColumns = false;
+const COLS = "id,category,kind,lat,lng,name,note,added_by,created_at";
+const listQuery = cols => api("spots?select="+cols+"&order=created_at.desc&limit=10000");
 const store = {
   async list(){
-    if(LIVE) return api("spots?select=id,category,kind,lat,lng,name,note,added_by,created_at&order=created_at.desc&limit=10000");
+    if(LIVE){
+      if(!noPhotoColumns){
+        try{ const rows = await listQuery(COLS+",photo_path,photo_ok"); photosOn = true; return rows; }
+        catch(e){ if(e.message!=="400") throw e; }
+      }
+      const rows = await listQuery(COLS);
+      noPhotoColumns = true; photosOn = false; // set only once the plain query has worked
+      return rows;
+    }
     try{ return JSON.parse(localStorage.getItem("tsg_demo")||"[]"); }catch(e){ return []; }
   },
   async add(row){
     if(LIVE){ const r = await api("spots",{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify(row)}); return r[0]; }
     const rec = Object.assign({id:"local-"+Date.now(),created_at:new Date().toISOString()},row);
     let all=[]; try{ all = JSON.parse(localStorage.getItem("tsg_demo")||"[]"); }catch(e){}
-    all.unshift(rec); try{ localStorage.setItem("tsg_demo",JSON.stringify(all)); }catch(e){}
+    all.unshift(rec); try{ localStorage.setItem("tsg_demo",JSON.stringify(all)); }catch(e){ rec.demoUnsaved = true; }
     return rec;
   },
   async report(spot_id, reason){
@@ -335,8 +420,10 @@ map.on("load", ()=>{
   });
   map.on("mouseenter","spots",()=>map.getCanvas().style.cursor="pointer");
   map.on("mouseleave","spots",()=>map.getCanvas().style.cursor="");
-  mapReady = true; render();
+  mapReady = true; render(); drawMe();
 });
+// any movement made by a person (not by our own camera moves)
+["dragstart","zoomstart"].forEach(ev=>map.on(ev, e=>{ if(e.originalEvent) userMovedMap(); }));
 
 function popupFor(s){
   const c = CAT[s.category] || CAT.free, k = kindOf(c, s.kind);
@@ -344,6 +431,7 @@ function popupFor(s){
   const h = document.createElement("h3"); h.textContent = s.name || (k? nm(k) : nm(c)); el.appendChild(h);
   const g = document.createElement("div"); g.className="gr";
   g.textContent = s.name && k ? nm(k) : (k? other(k) : other(c)); el.appendChild(g);
+  addUserPhoto(el, s);
   if(s.note){ const n=document.createElement("div"); n.className="note"; n.textContent=s.note; el.appendChild(n); }
   if(k && k.tip){ const n=document.createElement("div"); n.className="note"; n.textContent=k.tip[lang]; el.appendChild(n); }
   if(k && k.months){
@@ -397,6 +485,7 @@ function showSome(){
   if(!pts.length || pts.some(s=>b.contains([s.lng,s.lat]))) return;
   const bb = new maplibregl.LngLatBounds();
   pts.forEach(s=>bb.extend([s.lng,s.lat]));
+  if(following){ following = false; updateLocateBtn(); }
   map.fitBounds(bb, {padding:{top:150,bottom:60,left:40,right:40}, maxZoom:16});
 }
 
@@ -442,46 +531,299 @@ function buildGrids(){
   const c = CAT[pickCat];
   if(c && c.kinds) c.kinds.forEach(k=>sp(kg, nm(k), k.color, pickKind===k.id, ()=>{ pickKind=k.id; buildGrids(); }));
   kg.style.display = kg.childElementCount ? "grid" : "none";
-  document.getElementById("saveBtn").disabled = !(pickCat && (!c.kinds || pickKind));
+  updateSave();
+}
+function updateSave(){
+  const c = CAT[pickCat];
+  document.getElementById("saveBtn").disabled = saving || photoBusy || hereWaiting || !(c && (!c.kinds || pickKind));
 }
 function openAdd(){
   pickCat = active.size===1 ? [...active][0] : null; pickKind=null;
   ["name","note"].forEach(id=>document.getElementById(id).value="");
   try{ document.getElementById("who").value = localStorage.getItem("tsg_who")||""; }catch(e){}
+  following = false; updateLocateBtn(); // the map must not move under the pin by itself
+  cancelHere(); clearPhoto(); document.getElementById("photoBox").hidden = !photosOn;
   buildGrids(); document.body.classList.add("adding"); sheet.classList.add("open");
   document.querySelectorAll(".maplibregl-popup").forEach(p=>p.remove());
 }
-function closeAdd(){ document.body.classList.remove("adding"); sheet.classList.remove("open"); }
+function closeAdd(){ document.body.classList.remove("adding"); sheet.classList.remove("open"); cancelHere(); clearPhoto(); }
 function pinLngLat(){ // the pin sits at 50% x, 38% y of the map canvas
   const c = map.getContainer(); return map.unproject([c.clientWidth/2, c.clientHeight*0.38]);
 }
 document.getElementById("addBtn").onclick = openAdd;
 document.getElementById("cancelBtn").onclick = closeAdd;
 document.getElementById("saveBtn").onclick = async ()=>{
-  const btn = document.getElementById("saveBtn"); btn.disabled = true;
+  if(saving) return;
   const p = pinLngLat(), v = id => document.getElementById(id).value.trim();
   const who = v("who").slice(0,40); try{ localStorage.setItem("tsg_who", who); }catch(e){}
   const row = {category:pickCat, kind:pickKind, lat:+p.lat.toFixed(6), lng:+p.lng.toFixed(6),
     name:v("name").slice(0,80)||null, note:v("note").slice(0,280)||null, added_by:who||null};
-  try{ const rec = await store.add(row); community.unshift(rec); closeAdd(); render(); toast(t("saved")); }
-  catch(e){ toast(t("saveErr")); btn.disabled=false; }
+  const pic = photo; // without a photo the row has no photo fields, so it saves on any database
+  saving = true; setFormLocked(true); updateSave();
+  try{
+    if(pic){
+      if(LIVE){
+        try{ if(!pic.path) pic.path = await uploadPhoto(pic.blob); }
+        catch(e){ toast(t("uploadErr"), 7000); return; }
+        row.photo_path = pic.path;
+      } else row.photo_data = await blobToDataUrl(pic.blob);
+    }
+    const rec = await store.add(row); community.unshift(rec); saving = false; closeAdd(); render();
+    toast(rec.demoUnsaved && pic ? t("demoNoRoom") : t(pic && LIVE ? "savedPhoto" : "saved"), pic ? 5000 : 0);
+  }
+  catch(e){ toast(t("saveErr")); }
+  finally{ saving = false; setFormLocked(false); updateSave(); }
 };
+let saving = false;
+function setFormLocked(on){ // no closing or changing the form while an upload is running
+  ["cancelBtn","camBtn","galBtn","removePhotoBtn","hereBtn"].forEach(id=>document.getElementById(id).disabled = on);
+}
+
+// ---------- photo (one per spot) ----------
+// The file is redrawn on a canvas and saved as a new JPEG, so EXIF/GPS never leaves the device.
+const PHOTO_MAX_SIDE = 1600, PHOTO_MAX_BYTES = 600000, PHOTO_MAX_INPUT = 40*1024*1024;
+const PHOTO_PATH = /^pending\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.jpg$/;
+const BUCKET = "spot-photos";
+let photo = null, photoBusy = false, photoJob = 0, photoMsg = null, photoUrl = null;
+
+function setPhotoStatus(key, arg, warn){ photoMsg = key ? {key, arg, warn} : null; showPhotoStatus(); }
+function showPhotoStatus(){
+  const el = document.getElementById("photoStatus"), m = photoMsg;
+  el.textContent = m ? (typeof t(m.key)==="function" ? t(m.key)(m.arg) : t(m.key)) : "";
+  el.classList.toggle("warn", !!(m && m.warn));
+}
+function clearPhoto(){
+  photoJob++; photo = null; photoBusy = false;
+  if(photoUrl){ URL.revokeObjectURL(photoUrl); photoUrl = null; }
+  document.getElementById("preview").hidden = true; document.getElementById("previewImg").removeAttribute("src");
+  document.getElementById("camInput").value = ""; document.getElementById("galInput").value = "";
+  setPhotoStatus(null);
+}
+function loadImage(file){
+  return new Promise((ok, fail)=>{
+    const url = URL.createObjectURL(file), img = new Image();
+    // current browsers apply the EXIF orientation when an <img> is drawn
+    img.onload = ()=>{ URL.revokeObjectURL(url); ok(img); };
+    img.onerror = ()=>{ URL.revokeObjectURL(url); fail(new Error("decode")); };
+    img.src = url;
+  });
+}
+const canvasJpeg = (c,q) => new Promise((ok,fail)=>c.toBlob(b=>b?ok(b):fail(new Error("encode")),"image/jpeg",q));
+// Second safety net: drop every metadata segment (APP1-APP15, comments) from the new JPEG.
+async function stripJpegMeta(blob){
+  const b = new Uint8Array(await blob.arrayBuffer());
+  if(b[0]!==0xFF || b[1]!==0xD8) throw new Error("not jpeg");
+  const parts = [b.subarray(0,2)]; let i = 2;
+  while(i+4 <= b.length && b[i]===0xFF){
+    const m = b[i+1];
+    if(m===0xDA){ parts.push(b.subarray(i)); return new Blob(parts,{type:"image/jpeg"}); }
+    const end = i + 2 + ((b[i+2]<<8) | b[i+3]);
+    if(!((m>=0xE1 && m<=0xEF) || m===0xFE)) parts.push(b.subarray(i,end));
+    i = end;
+  }
+  throw new Error("bad jpeg");
+}
+async function shrinkPhoto(file){
+  const img = await loadImage(file);
+  const w = img.naturalWidth, h = img.naturalHeight; if(!w || !h) throw new Error("decode");
+  const c = document.createElement("canvas");
+  for(let side = Math.min(PHOTO_MAX_SIDE, Math.max(w,h)); side >= 200; side = Math.floor(side*.8)){
+    const k = side/Math.max(w,h);
+    c.width = Math.max(1, Math.round(w*k)); c.height = Math.max(1, Math.round(h*k));
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0,0,c.width,c.height);
+    g.drawImage(img,0,0,c.width,c.height);
+    for(const q of [.85,.75,.65,.55]){
+      const out = await stripJpegMeta(await canvasJpeg(c,q));
+      if(out.size <= PHOTO_MAX_BYTES) return out;
+    }
+  }
+  throw new Error("size");
+}
+async function pickPhoto(input){
+  const file = input.files && input.files[0]; input.value = "";
+  if(!file) return;
+  clearPhoto(); const job = photoJob;
+  const isHeic = /hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name||"");
+  const isImage = isHeic || (/^image\//.test(file.type) && !/svg/i.test(file.type)) ||
+    (!file.type && /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(file.name||""));
+  if(!isImage){ setPhotoStatus("notImage", null, true); updateSave(); return; }
+  if(file.size > PHOTO_MAX_INPUT){ setPhotoStatus("tooBig", null, true); updateSave(); return; }
+  photoBusy = true; setPhotoStatus("photoWork"); updateSave();
+  try{
+    const blob = await shrinkPhoto(file);
+    if(job!==photoJob) return;
+    photo = {blob, path:null}; photoUrl = URL.createObjectURL(blob);
+    document.getElementById("previewImg").src = photoUrl; document.getElementById("preview").hidden = false;
+    setPhotoStatus("photoReady", Math.round(blob.size/1024));
+  }catch(e){
+    if(job!==photoJob) return;
+    setPhotoStatus(isHeic ? "heic" : "photoFail", null, true);
+  }
+  photoBusy = false; updateSave();
+}
+["cam","gal"].forEach(k=>{
+  const input = document.getElementById(k+"Input");
+  document.getElementById(k+"Btn").onclick = ()=>input.click();
+  input.onchange = ()=>pickPhoto(input);
+});
+document.getElementById("removePhotoBtn").onclick = ()=>{ clearPhoto(); updateSave(); };
+
+const blobToDataUrl = blob => new Promise((ok,fail)=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=fail; r.readAsDataURL(blob); });
+function uuid4(){
+  const b = crypto.getRandomValues(new Uint8Array(16)); b[6]=(b[6]&15)|64; b[8]=(b[8]&63)|128;
+  const h = Array.from(b, x=>x.toString(16).padStart(2,"0")).join("");
+  return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20);
+}
+const storageBase = () => CFG.SUPABASE_URL.replace(/\/$/,"") + "/storage/v1";
+const storageHeaders = type => ({apikey:CFG.SUPABASE_ANON_KEY, Authorization:"Bearer "+CFG.SUPABASE_ANON_KEY, "Content-Type":type});
+async function uploadPhoto(blob){ // upload first, then the spot row points at the file
+  const path = "pending/"+uuid4()+".jpg";
+  const r = await fetch(storageBase()+"/object/"+BUCKET+"/"+path, {method:"POST", headers:storageHeaders("image/jpeg"), body:blob});
+  if(!r.ok) throw new Error(r.status);
+  return path;
+}
+// Short-lived link; the database only grants it for approved photos.
+const signed = new Map();
+async function photoLink(path){
+  const hit = signed.get(path); if(hit && hit.until > Date.now()) return hit.url;
+  const r = await fetch(storageBase()+"/object/sign/"+BUCKET+"/"+path,
+    {method:"POST", headers:storageHeaders("application/json"), body:JSON.stringify({expiresIn:3600})});
+  if(!r.ok) throw new Error(r.status);
+  const url = storageBase() + (await r.json()).signedURL;
+  signed.set(path, {url, until:Date.now()+50*60*1000});
+  return url;
+}
+function addUserPhoto(el, s){
+  if(s.osm) return;
+  const box = document.createElement("div");
+  // the photo takes its space at once, so the popup is placed with its final height
+  const img = () => { const a=document.createElement("div"); a.className="uphoto"; const i=document.createElement("img");
+    i.alt=s.name || nm(CAT[s.category]||CAT.free); i.onerror=()=>a.remove(); a.appendChild(i); box.appendChild(a); return i; };
+  const line = text => { const d=document.createElement("div"); d.className="meta"; d.textContent=text; box.appendChild(d); };
+  if(!LIVE){
+    if(typeof s.photo_data!=="string" || !s.photo_data.startsWith("data:image/jpeg;base64,")) return;
+    img().src = s.photo_data; line(t("demoPhoto"));
+  } else {
+    if(typeof s.photo_path!=="string" || !PHOTO_PATH.test(s.photo_path)) return;
+    if(s.photo_ok!==true) line(t("photoPending"));
+    else { const i = img(); // removed file: the popup just has no photo
+      photoLink(s.photo_path).then(url=>{ i.src=url; }).catch(()=>i.parentNode.remove()); }
+  }
+  el.appendChild(box);
+}
 
 // ---------- location ----------
-document.getElementById("locateBtn").onclick = ()=>{
-  if(!navigator.geolocation){ toast(t("locErr")); return; }
+// Asked only after a tap. Kept in memory only: never saved or sent, except as the coordinates of a saved spot.
+const POOR_M = 30;
+const IN_APP = /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Messenger|TikTok|musical_ly|BytedanceWebview|Line\//i.test(navigator.userAgent);
+const GEO_OPTS = {enableHighAccuracy:true, timeout:15000, maximumAge:0};
+let watchId = null, fix = null, following = false, centred = false;
+let hereJob = 0, hereWaiting = false, hereMsg = null, hereUsed = false;
+const locateBtn = document.getElementById("locateBtn");
+
+function locError(err){
+  const key = !err ? "locUnsupported" : err.code===1 ? "locDenied" : err.code===3 ? "locTimeout" : "locUnavail";
+  return {key, inApp:IN_APP, warn:true};
+}
+const msgText = m => (typeof t(m.key)==="function" ? t(m.key)(m.arg) : t(m.key)) + (m.inApp ? t("locInApp") : "");
+function setHereStatus(m){ hereMsg = m; showHereStatus(); }
+function showHereStatus(){
+  const el = document.getElementById("locStatus");
+  el.textContent = hereMsg ? msgText(hereMsg) : "";
+  el.classList.toggle("warn", !!(hereMsg && hereMsg.warn));
+}
+function updateLocateBtn(){
+  const on = watchId!==null;
+  locateBtn.setAttribute("aria-pressed", String(on));
+  locateBtn.classList.toggle("busy", on && !fix);
+  const key = !on ? "myLoc" : !fix ? "locating" : following ? "locOff" : "recentre";
+  const span = locateBtn.querySelector("span"); span.dataset.t = key; span.textContent = t(key);
+}
+function circle(lng, lat, radius){
+  const ring = [], dy = radius/111320, dx = dy/Math.cos(lat*Math.PI/180);
+  for(let i=0;i<=64;i++){ const a=i/64*2*Math.PI; ring.push([lng+dx*Math.cos(a), lat+dy*Math.sin(a)]); }
+  return {type:"Feature", properties:{}, geometry:{type:"Polygon", coordinates:[ring]}};
+}
+function drawMe(){
+  const show = watchId!==null && fix;
+  if(!show){ if(meMarker){ meMarker.remove(); meMarker=null; } }
+  else{
+    if(!meMarker){ const el=document.createElement("div"); el.className="me"; meMarker=new maplibregl.Marker({element:el}).setLngLat(fix.ll).addTo(map); }
+    else meMarker.setLngLat(fix.ll);
+  }
+  if(!mapReady) return;
+  const data = {type:"FeatureCollection", features: show ? [circle(fix.ll[0], fix.ll[1], fix.acc)] : []};
+  if(map.getSource("me")) map.getSource("me").setData(data);
+  else if(show){
+    map.addSource("me",{type:"geojson", data});
+    map.addLayer({id:"me-area", type:"fill", source:"me", paint:{"fill-color":"#1F4E79","fill-opacity":.14}}, "ripe-glow");
+    map.addLayer({id:"me-edge", type:"line", source:"me", paint:{"line-color":"#1F4E79","line-width":1.5,"line-opacity":.6}}, "ripe-glow");
+  }
+}
+const toFix = pos => ({ll:[pos.coords.longitude,pos.coords.latitude], acc:pos.coords.accuracy||0, at:Date.now()});
+function startTracking(){
+  following = true; centred = false; fix = null;
+  watchId = navigator.geolocation.watchPosition(pos=>{
+    if(watchId===null) return;
+    fix = toFix(pos); drawMe();
+    if(following){
+      if(!centred) map.flyTo({center:fix.ll, zoom:Math.max(map.getZoom(), fix.acc>200?14:17)});
+      else if(!map.isMoving()) map.easeTo({center:fix.ll});
+      centred = true;
+    }
+    updateLocateBtn();
+  }, err=>{
+    // after a first fix, short signal gaps are normal: only a withdrawn permission ends tracking
+    if(fix && err.code!==1) return;
+    stopTracking(); toast(msgText(locError(err)), 9000);
+  }, GEO_OPTS);
+  updateLocateBtn();
+}
+function stopTracking(){
+  if(watchId!==null) navigator.geolocation.clearWatch(watchId);
+  watchId = null; fix = null; following = false; drawMe(); updateLocateBtn();
+}
+locateBtn.onclick = ()=>{
+  if(!navigator.geolocation){ toast(msgText(locError(null)), 9000); return; }
+  if(watchId===null) startTracking();
+  else if(fix && !following){ following = true; map.easeTo({center:fix.ll, zoom:Math.max(map.getZoom(),17)}); updateLocateBtn(); }
+  else{ stopTracking(); toast(t("locStopped")); }
+};
+function userMovedMap(){
+  if(following){ following = false; updateLocateBtn(); }
+  if(sheet.classList.contains("open") && (hereWaiting || hereUsed)){
+    cancelHere(); setHereStatus({key:"adjusted"}); // a hand-placed pin always wins over a late fix
+  }
+}
+// "Use where I am": put the add pin on the current position
+function cancelHere(){ hereJob++; setHereWaiting(false); hereUsed = false; setHereStatus(null); }
+function setHereWaiting(on){ hereWaiting = on; if(sheet.classList.contains("open")) updateSave(); }
+function placePin(f){
+  const h = map.getContainer().clientHeight;
+  // the pin sits at 38% of the map height, so shift the target up from the centre
+  map.easeTo({center:f.ll, offset:[0, h*(0.38-0.5)], zoom:Math.max(map.getZoom(), f.acc>200?15:18), duration:600});
+  hereUsed = true;
+  const poor = f.acc > POOR_M;
+  setHereStatus({key: poor ? "accPoor" : "accOk", arg:Math.max(1, Math.round(f.acc)), warn:poor});
+}
+document.getElementById("hereBtn").onclick = ()=>{
+  if(!navigator.geolocation){ setHereStatus(locError(null)); return; }
+  cancelHere(); const job = hereJob;
+  if(fix && Date.now()-fix.at < 15000 && fix.acc <= POOR_M){ placePin(fix); return; }
+  setHereWaiting(true); setHereStatus({key:"locating"});
   navigator.geolocation.getCurrentPosition(pos=>{
-    const ll=[pos.coords.longitude,pos.coords.latitude];
-    if(!meMarker){ const el=document.createElement("div"); el.className="me"; meMarker=new maplibregl.Marker({element:el}).setLngLat(ll).addTo(map); }
-    else meMarker.setLngLat(ll);
-    map.flyTo({center:ll, zoom:Math.max(map.getZoom(),17)});
-  }, ()=>toast(t("locErr")), {enableHighAccuracy:true, timeout:10000});
+    if(job!==hereJob) return;
+    setHereWaiting(false); placePin(toFix(pos));
+  }, err=>{
+    if(job!==hereJob) return;
+    setHereWaiting(false); setHereStatus(locError(err));
+  }, GEO_OPTS);
 };
 
 // ---------- misc ----------
 let toastTimer;
-function toast(msg){ const el=document.getElementById("toast"); el.textContent=msg; el.style.display="block";
-  clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.style.display="none",2800); }
+function toast(msg, ms){ const el=document.getElementById("toast"); el.textContent=msg; el.style.display="block";
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.style.display="none", ms||2800); }
 function applyLang(){
   document.documentElement.lang = lang==="gr"?"el":"en";
   document.querySelectorAll("[data-t]").forEach(el=>{ el.textContent = t(el.dataset.t); });
@@ -490,6 +832,7 @@ function applyLang(){
   const bn = document.getElementById("banner");
   if(!LIVE){ bn.textContent = t("demo"); bn.style.display="block"; }
   if(sheet.classList.contains("open")) buildGrids();
+  updateLocateBtn(); showHereStatus(); showPhotoStatus();
   render();
 }
 document.getElementById("langBtn").onclick = ()=>{ lang = lang==="gr"?"en":"gr";
@@ -497,6 +840,7 @@ document.getElementById("langBtn").onclick = ()=>{ lang = lang==="gr"?"en":"gr";
 
 async function load(){
   try{ community = (await store.list()) || []; } catch(e){ toast(t("loadErr")); }
+  document.getElementById("photoBox").hidden = !photosOn;
   render();
 }
 applyLang();
